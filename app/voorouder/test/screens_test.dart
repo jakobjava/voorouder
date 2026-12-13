@@ -44,6 +44,12 @@ void main() {
         'Familie Van der Berg',
       );
       await store.putAsIs(demoTree());
+      await store.putAsIs(
+        demoResearch(
+          store.tree,
+          fingerprint: (r) => store.folder.fingerprintOf(r)?.sha256,
+        ),
+      );
     }
   });
 
@@ -97,6 +103,23 @@ void main() {
         ..setChart(ChartKind.descendants)
         ..setGenerations(4);
     },
+    'hourglass': (s) {
+      final ancestor = s.tree.ancestors(s.selectedId!)[2];
+      s
+        ..select(ancestor?.id ?? s.selectedId)
+        ..show(Section.charts)
+        ..setChart(ChartKind.hourglass)
+        ..setGenerations(3);
+    },
+    'timeline': (s) {
+      final ancestor = s.tree.ancestors(s.selectedId!)[2];
+      s
+        ..select(ancestor?.id ?? s.selectedId)
+        ..show(Section.people)
+        ..setFamilyTimeline(true);
+    },
+    'research': (s) => s.show(Section.research),
+    'proposals': (s) => s.show(Section.proposals),
     'map-life': (s) => s
       ..show(Section.map)
       ..setMapMode(MapMode.life),

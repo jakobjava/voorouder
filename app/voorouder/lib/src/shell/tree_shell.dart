@@ -1,7 +1,10 @@
 /// The window with a tree open: the sidebar, and the section chosen.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:voorouder_core/voorouder_core.dart';
 
 import '../charts/charts_page.dart';
@@ -13,9 +16,12 @@ import '../map/map_page.dart';
 import '../people/person_list.dart';
 import '../people/person_view.dart';
 import '../places/places_page.dart';
+import '../proposals/proposals_page.dart';
+import '../research/research_page.dart';
 import '../session.dart';
 import '../sources/sources_page.dart';
 import '../widgets.dart';
+import 'tree_tools.dart';
 
 class TreeShell extends StatefulWidget {
   const TreeShell({super.key, required this.app});
@@ -56,30 +62,41 @@ class _TreeShellState extends State<TreeShell> {
   @override
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
-    return Scaffold(
-      body: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          _Sidebar(session: session, app: widget.app),
-          const VerticalDivider(width: 1),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                _Troubles(session: session),
-                Expanded(
-                  child: switch (session.section) {
-                    Section.people => const _PeoplePage(),
-                    Section.charts => const ChartsPage(),
-                    Section.map => const MapPage(),
-                    Section.sources => const SourcesPage(),
-                    Section.places => const PlacesPage(),
-                  },
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.keyZ, control: true): () =>
+            unawaited(session.undo()),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          body: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              _Sidebar(session: session, app: widget.app),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    _Troubles(session: session),
+                    Expanded(
+                      child: switch (session.section) {
+                        Section.people => const _PeoplePage(),
+                        Section.charts => const ChartsPage(),
+                        Section.map => const MapPage(),
+                        Section.sources => const SourcesPage(),
+                        Section.research => const ResearchPage(),
+                        Section.proposals => const ProposalsPage(),
+                        Section.places => const PlacesPage(),
+                      },
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -129,6 +146,40 @@ class _Sidebar extends StatelessWidget {
                       ),
                     ),
                   ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Stamboom',
+                    icon: const Icon(Icons.more_horiz, size: 20),
+                    onSelected: (v) {
+                      switch (v) {
+                        case 'undo':
+                          unawaited(session.undo());
+                        case 'export':
+                          unawaited(exportDialog(context, session));
+                        case 'duplicates':
+                          unawaited(duplicatesDialog(context, session));
+                      }
+                    },
+                    itemBuilder: (_) => <PopupMenuEntry<String>>[
+                      PopupMenuItem(
+                        value: 'undo',
+                        enabled: session.undoLabel != null,
+                        child: Text(
+                          session.undoLabel == null
+                              ? 'Ongedaan maken'
+                              : 'Ongedaan maken: ${session.undoLabel}  (Ctrl+Z)',
+                        ),
+                      ),
+                      const PopupMenuDivider(),
+                      const PopupMenuItem(
+                        value: 'duplicates',
+                        child: Text('Dubbel ingevoerde personen zoeken…'),
+                      ),
+                      const PopupMenuItem(
+                        value: 'export',
+                        child: Text('Exporteren als GEDCOM…'),
+                      ),
+                    ],
+                  ),
                   AppearanceButton(app: app),
                 ],
               ),
@@ -152,6 +203,28 @@ class _Sidebar extends StatelessWidget {
             ),
             item(Section.charts, Icons.account_tree_outlined, 'Stamboom', null),
             item(Section.map, Icons.map_outlined, 'Kaart', null),
+            item(
+              Section.research,
+              Icons.manage_search,
+              'Onderzoek',
+              tree
+                  .all<Task>()
+                  .where(
+                    (x) =>
+                        x.status == TaskStatus.open ||
+                        x.status == TaskStatus.doing,
+                  )
+                  .length,
+            ),
+            item(
+              Section.proposals,
+              Icons.inbox_outlined,
+              'Voorstellen',
+              tree
+                  .all<Proposal>()
+                  .where((p) => p.status == ProposalStatus.pending)
+                  .length,
+            ),
             item(
               Section.sources,
               Icons.menu_book_outlined,

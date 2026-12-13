@@ -28,11 +28,18 @@ built with `dart build cli`.
   partners, children, ancestors by Ahnentafel number, descendants, places
   within places, what cites what; `LivingEstimate`, who may be living; and
   `Geography`, events put on the map — a life's stops, the ancestors'
-  birthplaces, every place with what happened there (ADR 9).
+  birthplaces, every place with what happened there (ADR 9); `Kin`, how
+  two people are related; `Timelines`, a life among the family's;
+  `Duplicates`, people who may be one, and merging them; the changes the
+  app and agents make (`changes.dart`: people added to families, places
+  made from their names); and proposals gathered and made over the tree as
+  it is when accepted (`ProposalBuilder`, `resolveProposal`,
+  `mergeRecords`).
 * **`voorouder_gedcom`** — GEDCOM 5.5.1 (and what 5.5 and 7 share with it)
   read into records: character sets (UTF-8, UTF-16, ANSEL, Windows-1252), a
-  lenient line parser, and the importer. Nothing imported is lost: what is
-  not understood is kept, as GEDCOM lines, in the record it was in.
+  lenient line parser, the importer, and the exporter (`exportGedcom`,
+  GEDCOM 5.5.1 in UTF-8). Nothing imported is lost: what is not understood
+  is kept, as GEDCOM lines, in the record it was in, and written out again.
 * **`voorouder_store`** — the tree folder. `TreeFolder` reads and writes its
   files; `TreeStore` is a tree open: the folder and the `FamilyTree` kept in
   step, every change written and announced, changes from elsewhere read.
@@ -43,19 +50,28 @@ built with `dart build cli`.
   (`fanChart`, rings of segments, the narrow inner rings written across,
   the wide outer ones along the radius), the parenteel
   (`descendantChart`, parents centred over their children, no two boxes
-  overlapping).
-* **`voorouder_mcp`** (to come) — `voorouder-mcp`.
+  overlapping), and the zandloper (`hourglassChart`, the kwartierstaat to
+  the right, descendants to the left).
+* **`voorouder_mcp`** — `voorouder-mcp` (ADR 10): the Model Context
+  Protocol over standard input and output (`McpServer`), and the tools an
+  agent researches with (`treeTools`), reading the tree as `Privacy` lets
+  it — never the living or the private — and proposing what it found
+  (`buildProposal`).
 * **`app/voorouder`** — the app (ADR 8). `AppState` is the app: no tree
   open, or a `TreeSession`, which holds the `TreeStore` and what is shown
   of it — the section, the person chosen, the chart — and is given to the
   widgets by `SessionScope`, rebuilding them as the tree changes.
-  `edits.dart` works out what a change writes — a parent added to the
-  family the child was born into, a place made inside the places already
-  known, a person deleted out of their families — as plain functions
-  tested without a window. Pages: `people/` (the list and a person's
+  What a change writes — a parent added to the family the child was born
+  into, a place made inside the places already known, a person deleted out
+  of their families — is worked out in `voorouder_core`'s `changes.dart`,
+  which agents' proposals use too. `TreeSession` keeps what was changed,
+  to undo (Ctrl+Z), and accepts and rejects proposals. Pages: `people/` (the list and a person's
   page, `PersonActions` what can be done to a person), `charts/`, `map/`
   (the map, its tiles, and coordinates looked up in Nominatim),
-  `sources/`, `places/`, `welcome/`; `dialogs/` the forms.
+  `research/` (tasks and the research log), `proposals/` (what agents
+  proposed, told in Dutch), `media/` (a photo, and who is where in it),
+  `sources/`, `places/`, `welcome/`, `shell/` (the sidebar, export,
+  duplicates); `dialogs/` the forms.
 
 ## The tree folder is the truth
 

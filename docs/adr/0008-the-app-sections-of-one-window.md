@@ -10,9 +10,10 @@ used at a desk, beside archive websites, on Linux.
 
 ## Decision
 
-**One window, five sections**, chosen in a sidebar: *Personen* (a list to
-search beside the person's page), *Stamboom* (the charts), *Kaart* (the
-map, ADR 9), *Bronnen*
+**One window, seven sections**, chosen in a sidebar: *Personen* (a list
+to search beside the person's page), *Stamboom* (the charts), *Kaart* (the
+map, ADR 9), *Onderzoek* (tasks and the research log), *Voorstellen* (what
+agents propose, ADR 10), *Bronnen*
 (sources beside a source's page) and *Plaatsen* (places inside places
 beside a place's page). Everything that names a person, a source or a
 place goes to it on a click. A chart is of the person chosen; clicking a

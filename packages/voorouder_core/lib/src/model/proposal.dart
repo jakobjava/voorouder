@@ -10,6 +10,7 @@ final class ProposedChange {
     required this.id,
     required this.base,
     required this.record,
+    this.before,
   });
 
   factory ProposedChange.fromJson(JsonObject json) {
@@ -21,6 +22,7 @@ final class ProposedChange {
       id: json.requireString('id'),
       base: json.string('base'),
       record: json.object('record')?.map,
+      before: json.object('before')?.map,
     );
   }
 
@@ -32,8 +34,14 @@ final class ProposedChange {
   /// shown against what it is now before it can be accepted.
   final String? base;
 
-  /// The record as it would be, as its file would hold it.
+  /// The record as it would be, as its file would hold it; null to delete
+  /// it.
   final Map<String, Object?>? record;
+
+  /// The record as it was when the change was made, null for a new one:
+  /// what the change is against, so that it can be made again over what
+  /// the record has become since ([mergeRecords]).
+  final Map<String, Object?>? before;
 
   /// The record as it would be.
   Record? get proposed => record == null ? null : Record.fromJson(record);
@@ -43,6 +51,7 @@ final class ProposedChange {
     'id': id,
     'base': base,
     'record': record,
+    if (before != null) 'before': before,
   };
 }
 
@@ -121,6 +130,22 @@ final class Proposal extends Record {
     changes: changes,
     decided: stamp,
   );
+
+  /// The proposal with [note] — why it was accepted or rejected — added.
+  Proposal withNote(String? note) => note == null || note.trim().isEmpty
+      ? this
+      : Proposal(
+          id: id,
+          created: created,
+          changed: changed,
+          notes: <String>[...notes, note.trim()],
+          origin: origin,
+          summary: summary,
+          reasoning: reasoning,
+          status: status,
+          changes: changes,
+          decided: decided,
+        );
 
   @override
   Proposal touched(Stamp stamp) => Proposal(

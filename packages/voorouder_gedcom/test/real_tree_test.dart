@@ -3,7 +3,9 @@
 /// what it holds.
 library;
 
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:test/test.dart';
 import 'package:voorouder_core/voorouder_core.dart';
@@ -42,5 +44,34 @@ void main() {
       '${import.counts}, ${import.warnings.length} warnings, '
       '$unplaced dates kept as words',
     );
+  }, skip: file.existsSync() ? false : 'no tree.ged beside the repository');
+
+  test('a real tree written out and read again loses nothing', () {
+    final tree = FamilyTree(
+      GedcomImport.read(file.readAsBytesSync(), fileName: 'tree.ged').records,
+    );
+    final text = exportGedcom(tree);
+    final again = GedcomImport.read(
+      Uint8List.fromList(utf8.encode(text)),
+      fileName: 'again.ged',
+    );
+    expect(again.warnings, isEmpty, reason: again.warnings.join('\n'));
+    final back = FamilyTree(again.records);
+    String sig(FamilyTree t) => (<String>[
+      for (final p in t.people)
+        '${p.name.full}|${p.sex.name}|${p.events.map((e) => '${e.type.name} ${e.date?.gedcom} ${t.placeTitle(e.placeId)} ${e.value} ${e.citations.length} ${e.notes.length}').join(';')}|${p.notes.length}|${p.citations.length}|${t.families.where((f) => f.partners.contains(p.id)).length}',
+    ]..sort()).join('\n');
+    final a = sig(tree).split('\n');
+    final b = sig(back).split('\n');
+    // Differences counted, not printed: the tree is private.
+    var differ = 0;
+    for (var i = 0; i < a.length && i < b.length; i++) {
+      if (a[i] != b[i]) differ++;
+    }
+    expect(b.length, a.length);
+    expect(differ, 0);
+    expect(back.all<Source>().length, tree.all<Source>().length);
+    expect(back.all<Citation>().length, tree.all<Citation>().length);
+    expect(back.all<Media>().length, tree.all<Media>().length);
   }, skip: file.existsSync() ? false : 'no tree.ged beside the repository');
 }

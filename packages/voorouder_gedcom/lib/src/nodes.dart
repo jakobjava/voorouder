@@ -113,7 +113,8 @@ final class GedcomWarning {
     }
     final level = int.parse(m.group(1)!);
     final tag = m.group(3)!.toUpperCase();
-    final value = m.group(4) ?? '';
+    // "@@" is how GEDCOM writes an "@" that is not a pointer's.
+    final value = (m.group(4) ?? '').replaceAll('@@', '@');
 
     if (tag == 'CONT' || tag == 'CONC') {
       if (stack.isEmpty || level == 0) {

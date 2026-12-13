@@ -66,6 +66,20 @@ final class ChartBox {
   /// order.
   final List<String> partnerIds;
 
+  /// The box moved by [dx] and [dy].
+  ChartBox moved(double dx, double dy) => ChartBox(
+    personId: personId,
+    number: number,
+    generation: generation,
+    left: left + dx,
+    top: top + dy,
+    width: width,
+    height: height,
+    missing: missing,
+    childId: childId,
+    partnerIds: partnerIds,
+  );
+
   double get right => left + width;
   double get bottom => top + height;
   ChartPoint get centre => ChartPoint(left + width / 2, top + height / 2);

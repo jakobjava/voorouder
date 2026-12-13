@@ -33,7 +33,7 @@ Future<void> main() async {
     'tool',
   ]);
   await run('analyze', 'flutter', <String>['analyze', '--no-pub']);
-  for (final p in <String>['core', 'gedcom', 'store', 'charts']) {
+  for (final p in <String>['core', 'gedcom', 'store', 'charts', 'mcp']) {
     await run('test voorouder_$p', 'dart', <String>[
       'test',
     ], dir: 'packages/voorouder_$p');

@@ -10,7 +10,7 @@
 pkgname=voorouder
 pkgver=0.1.0
 pkgrel=1
-pkgdesc='A hub for family history research'
+pkgdesc='A hub for family history research, with an MCP server for agents'
 arch=('x86_64')
 url='https://github.com/jakobjava/voorouder'
 license=('MIT OR Apache-2.0')
@@ -26,6 +26,7 @@ package() {
   install -d "$pkgdir/opt/voorouder" "$pkgdir/usr/bin"
   cp -a voorouder/. "$pkgdir/opt/voorouder/"
   ln -s /opt/voorouder/voorouder "$pkgdir/usr/bin/voorouder"
+  ln -s /opt/voorouder/voorouder-mcp "$pkgdir/usr/bin/voorouder-mcp"
   install -Dm644 dev.voorouder.voorouder.desktop \
     "$pkgdir/usr/share/applications/dev.voorouder.voorouder.desktop"
   install -Dm644 voorouder.png \

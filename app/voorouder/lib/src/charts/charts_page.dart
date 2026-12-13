@@ -58,6 +58,20 @@ class ChartsPage extends StatelessWidget {
                       ),
                       rootAt: _RootAt.top,
                     ),
+                    ChartKind.hourglass => _BoxChartView(
+                      key: ValueKey<String>(
+                        'h${person.id}${session.generations}',
+                      ),
+                      chart: hourglassChart(
+                        session.tree,
+                        person.id,
+                        up: session.generations,
+                        down: (session.generations - 1).clamp(1, 4),
+                        // Room for a partner's name under the years.
+                        boxHeight: 64,
+                      ),
+                      rootAt: _RootAt.middle,
+                    ),
                     ChartKind.fan => _FanView(
                       key: ValueKey<String>(
                         'f${person.id}${session.generations}',
@@ -101,6 +115,10 @@ class _Toolbar extends StatelessWidget {
               ButtonSegment(
                 value: ChartKind.descendants,
                 label: Text('Parenteel'),
+              ),
+              ButtonSegment(
+                value: ChartKind.hourglass,
+                label: Text('Zandloper'),
               ),
             ],
             selected: <ChartKind>{session.chart},
@@ -158,7 +176,7 @@ class _Toolbar extends StatelessWidget {
   }
 }
 
-enum _RootAt { left, top }
+enum _RootAt { left, top, middle }
 
 /// A chart of boxes, to pan and zoom; the person it is of in view.
 class _BoxChartView extends StatefulWidget {
@@ -184,7 +202,9 @@ class _BoxChartViewState extends State<_BoxChartView> {
   void _place(Size viewport) {
     if (_placedFor == viewport) return;
     _placedFor = viewport;
-    final root = widget.chart.boxes.where((b) => b.generation == 0).firstOrNull;
+    final root = widget.chart.boxes
+        .where((b) => b.generation == 0 && b.number <= 1)
+        .firstOrNull;
     if (root == null) return;
     const margin = 40.0;
     final chart = widget.chart;
@@ -195,12 +215,16 @@ class _BoxChartViewState extends State<_BoxChartView> {
       (viewport.height - 2 * margin) / chart.height,
     );
     final scale = fit.clamp(0.6, 1.0);
-    final dx = widget.rootAt == _RootAt.left
-        ? margin
-        : viewport.width / 2 - root.centre.x * scale;
-    final dy = widget.rootAt == _RootAt.left
-        ? viewport.height / 2 - root.centre.y * scale
-        : margin;
+    final dx = switch (widget.rootAt) {
+      _RootAt.left => margin,
+      _RootAt.top ||
+      _RootAt.middle => viewport.width / 2 - root.centre.x * scale,
+    };
+    final dy = switch (widget.rootAt) {
+      _RootAt.left ||
+      _RootAt.middle => viewport.height / 2 - root.centre.y * scale,
+      _RootAt.top => margin,
+    };
     _view.value = Matrix4.identity()
       ..translateByDouble(dx, dy, 0, 1)
       ..scaleByDouble(scale, scale, 1, 1);

@@ -205,6 +205,19 @@ final class GenDate implements Comparable<GenDate> {
     return b.toString();
   }
 
+  /// The date as GEDCOM 5.5.1 itself writes it, for files other programs
+  /// read: a Julian date marked `@#DJULIAN@`, and a phrase beside a date
+  /// only after `INT`, where 5.5.1 allows one.
+  String get gedcom551 {
+    final text = gedcom.replaceAll('JULIAN ', '@#DJULIAN@ ');
+    if (phrase == null || kind == DateKind.phrase || kind == DateKind.exact) {
+      return text;
+    }
+    // "ABT 1725 (naar zeggen)": 5.5.1 takes the date, the phrase is lost
+    // to it — kept as the date's words instead.
+    return text.replaceFirst(RegExp(r' \([^)]*\)$'), '');
+  }
+
   /// The date as a Dutch reader reads it: `ca. 1725`, `10 februari 2009`,
   /// `tussen 1840 en 1845`.
   String get dutch {

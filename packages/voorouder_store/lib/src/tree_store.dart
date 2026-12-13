@@ -190,6 +190,10 @@ final class TreeStore {
   Future<void> setRoot(String? personId) =>
       _serially(() => folder.writeInfo(folder.info.withRoot(personId)));
 
+  /// Notes that the people of [pair] ([pairKey]) are not one.
+  Future<void> notDuplicate(String pair) =>
+      _serially(() => folder.writeInfo(folder.info.withNotDuplicate(pair)));
+
   Future<T> _serially<T>(Future<T> Function() work) {
     final result = _queue.then((_) => work());
     _queue = result.then<void>((_) {}, onError: (Object _) {});

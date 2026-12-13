@@ -1,7 +1,7 @@
 name: voorouder
 description: A hub for family history research.
 publish_to: none
-version: 0.1.0+1
+version: 1.0.0+2
 
 resolution: workspace
 
@@ -19,10 +19,10 @@ dependencies:
   latlong2: ^0.10.1
   path: ^1.9.1
   url_launcher: ^6.3.2
-  voorouder_charts: ^0.1.0
-  voorouder_core: ^0.1.0
-  voorouder_gedcom: ^0.1.0
-  voorouder_store: ^0.1.0
+  voorouder_charts: ^1.0.0
+  voorouder_core: ^1.0.0
+  voorouder_gedcom: ^1.0.0
+  voorouder_store: ^1.0.0
 
 dev_dependencies:
   flutter_test:

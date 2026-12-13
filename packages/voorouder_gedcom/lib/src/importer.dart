@@ -540,7 +540,7 @@ final class _Importer {
       changed: stamp,
       origin: _origin(n, const <String>[]),
       name: name,
-      type: _guessRepositoryType(name, n.text('WWW')),
+      type: guessRepositoryType(name, n.text('WWW')),
       address: addressText,
       url: n.text('WWW'),
       notes: [for (final c in n.all('NOTE')) ..._note(c)],
@@ -814,7 +814,7 @@ SourceType guessSourceType(String title) {
   return SourceType.other;
 }
 
-RepositoryType _guessRepositoryType(String name, String? url) {
+RepositoryType guessRepositoryType(String name, String? url) {
   final t = foldForSearch(name);
   if (t.contains('archief') || t.contains('archiv') || t.contains('archive')) {
     return RepositoryType.archive;

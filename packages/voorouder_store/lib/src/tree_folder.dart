@@ -28,6 +28,7 @@ final class TreeInfo {
     required this.name,
     required this.created,
     this.rootPersonId,
+    this.notDuplicates = const <String>[],
   });
 
   factory TreeInfo.fromJson(Object? decoded) {
@@ -40,6 +41,7 @@ final class TreeInfo {
       name: json.string('name') ?? '',
       created: Stamp.fromJson(json.object('created')!),
       rootPersonId: json.string('rootPerson'),
+      notDuplicates: json.strings('notDuplicates'),
     );
   }
 
@@ -50,8 +52,25 @@ final class TreeInfo {
   /// The person charts start from, unless another is chosen.
   final String? rootPersonId;
 
-  TreeInfo withRoot(String? personId) =>
-      TreeInfo(id: id, name: name, created: created, rootPersonId: personId);
+  /// Pairs of people said not to be one ([pairKey]), so that they are not
+  /// shown as possible duplicates again.
+  final List<String> notDuplicates;
+
+  TreeInfo withRoot(String? personId) => TreeInfo(
+    id: id,
+    name: name,
+    created: created,
+    rootPersonId: personId,
+    notDuplicates: notDuplicates,
+  );
+
+  TreeInfo withNotDuplicate(String pair) => TreeInfo(
+    id: id,
+    name: name,
+    created: created,
+    rootPersonId: rootPersonId,
+    notDuplicates: <String>{...notDuplicates, pair}.toList(),
+  );
 
   Map<String, Object?> toJson() => <String, Object?>{
     'kind': 'tree',
@@ -59,6 +78,7 @@ final class TreeInfo {
     'id': id,
     'name': name,
     if (rootPersonId != null) 'rootPerson': rootPersonId,
+    if (notDuplicates.isNotEmpty) 'notDuplicates': notDuplicates,
     'created': created.toJson(),
   };
 }

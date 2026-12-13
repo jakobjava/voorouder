@@ -199,4 +199,32 @@ void main() {
       expect(two.boxes.map((b) => b.personId), isNot(contains('tim')));
     });
   });
+
+  group('hourglass', () {
+    test('ancestors right of the person, descendants left of them', () {
+      final chart = hourglassChart(sample(), 'piet', up: 2, down: 2);
+      ChartBox of(String id) => chart.boxes.firstWhere((b) => b.personId == id);
+      final piet = of('piet');
+      expect(piet.number, 1);
+      expect(of('jan').left, greaterThan(piet.left));
+      expect(of('anna').left, greaterThan(piet.left));
+      expect(of('tim').left, lessThan(piet.left));
+      expect(of('tim').generation, -1);
+      // One child: in line with the parent.
+      expect(of('tim').centre.y, piet.centre.y);
+      // The person appears once.
+      expect(chart.boxes.where((b) => b.personId == 'piet'), hasLength(1));
+      expect(chart.boxes.map((b) => b.left).reduce((a, b) => a < b ? a : b), 0);
+      expect(chart.boxes.map((b) => b.top).reduce((a, b) => a < b ? a : b), 0);
+    });
+
+    test('a parent halfway between their children', () {
+      final chart = hourglassChart(sample(), 'marie', up: 1, down: 2);
+      ChartBox of(String id) => chart.boxes.firstWhere((b) => b.personId == id);
+      expect(
+        of('marie').centre.y,
+        (of('kees').centre.y + of('bep').centre.y) / 2,
+      );
+    });
+  });
 }

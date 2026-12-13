@@ -11,10 +11,10 @@ import 'package:voorouder_core/voorouder_core.dart';
 import 'package:voorouder_store/voorouder_store.dart';
 
 /// The parts of the window.
-enum Section { people, charts, map, sources, places }
+enum Section { people, charts, map, research, proposals, sources, places }
 
 /// The kinds of chart.
-enum ChartKind { pedigree, fan, descendants }
+enum ChartKind { pedigree, fan, descendants, hourglass }
 
 /// What the map shows.
 enum MapMode { life, ancestors, everything }
@@ -169,6 +169,18 @@ final class TreeSession extends ChangeNotifier {
   /// What the last save could not do, to be told.
   final ValueNotifier<String?> message = ValueNotifier<String?>(null);
 
+  /// The person's own life, or theirs among their family's.
+  bool familyTimeline = false;
+
+  /// The proposal shown in its section.
+  String? selectedProposalId;
+
+  /// What can be undone, the last first.
+  final List<_Undo> _undo = <_Undo>[];
+
+  /// What undoing would undo, in a word, or null.
+  String? get undoLabel => _undo.isEmpty ? null : _undo.last.label;
+
   Person? get selected => tree.get<Person>(selectedId);
 
   String? _firstPerson() {
@@ -233,9 +245,22 @@ final class TreeSession extends ChangeNotifier {
   /// When a file changed elsewhere since it was read, the tree is read
   /// again and the person told to try again: their change is not lost
   /// from the form, and the other change is not overwritten.
-  Future<bool> save(Iterable<Record> records) async {
+  Future<bool> save(
+    Iterable<Record> records, {
+    String label = 'wijziging',
+  }) async {
+    final list = records.toList();
+    final undo = _Undo(
+      label,
+      before: <Record>[for (final r in list) ?tree[r.id]],
+      made: <String>[
+        for (final r in list)
+          if (!tree.contains(r.id)) r.id,
+      ],
+    );
     try {
-      await store.put(records);
+      await store.put(list);
+      _remember(undo);
       return true;
     } on ChangedElsewhere {
       await store.refresh();
@@ -250,15 +275,117 @@ final class TreeSession extends ChangeNotifier {
   }
 
   /// Moves [ids] to the bin, after writing [changed].
-  Future<bool> delete(Iterable<Record> changed, Iterable<String> ids) async {
-    if (!await save(changed)) return false;
+  Future<bool> delete(
+    Iterable<Record> changed,
+    Iterable<String> ids, {
+    String label = 'verwijdering',
+  }) async {
+    final list = changed.toList();
+    final undo = _Undo(
+      label,
+      before: <Record>[for (final r in list) ?tree[r.id]],
+      made: <String>[
+        for (final r in list)
+          if (!tree.contains(r.id)) r.id,
+      ],
+      deleted: <Record>[for (final id in ids) ?tree[id]],
+    );
+    try {
+      await store.put(list);
+    } on ChangedElsewhere {
+      await store.refresh();
+      message.value =
+          'Dit is intussen elders gewijzigd en opnieuw ingelezen. '
+          'Bekijk het en probeer het nog eens.';
+      return false;
+    } on FileSystemException catch (e) {
+      message.value = 'Kon niet opslaan: ${e.message}';
+      return false;
+    }
     try {
       await store.delete(ids);
+      _remember(undo);
       return true;
     } on FileSystemException catch (e) {
       message.value = 'Kon niet verwijderen: ${e.message}';
       return false;
     }
+  }
+
+  void _remember(_Undo undo) {
+    _undo.add(undo);
+    if (_undo.length > 100) _undo.removeAt(0);
+    notifyListeners();
+  }
+
+  /// Undoes the last change made here: what it changed as it was, what it
+  /// made gone, what it deleted back from the bin.
+  Future<void> undo() async {
+    if (_undo.isEmpty) return;
+    final u = _undo.removeLast();
+    try {
+      await store.put(u.before);
+      await store.delete(u.made);
+      for (final r in u.deleted) {
+        await store.restore(r);
+      }
+      message.value = 'Ongedaan gemaakt: ${u.label}.';
+    } on ChangedElsewhere {
+      await store.refresh();
+      message.value =
+          'Kon niet ongedaan maken: het is intussen elders gewijzigd.';
+    } on FileSystemException catch (e) {
+      message.value = 'Kon niet ongedaan maken: ${e.message}';
+    }
+    notifyListeners();
+  }
+
+  void setFamilyTimeline(bool on) {
+    familyTimeline = on;
+    notifyListeners();
+  }
+
+  void showProposal(String? id) {
+    selectedProposalId = id;
+    section = Section.proposals;
+    notifyListeners();
+  }
+
+  String? _fingerprint(Record r) => store.folder.fingerprintOf(r)?.sha256;
+
+  /// [proposal]'s changes made over the tree as it is now.
+  List<ResolvedChange> resolve(Proposal proposal) =>
+      resolveProposal(tree, proposal, fingerprint: _fingerprint);
+
+  /// Accepts [proposal]: its changes written, made again over what changed
+  /// since; the proposal marked accepted, with [note].
+  Future<bool> accept(Proposal proposal, {String? note}) async {
+    final resolved = resolve(proposal);
+    final write = <Record>[
+      for (final r in resolved) ?r.record,
+      proposal
+          .decide(ProposalStatus.accepted, Stamp.now(Author.user))
+          .withNote(note),
+    ];
+    final remove = <String>[
+      for (final r in resolved)
+        if (r.change.record == null && tree.contains(r.change.id)) r.change.id,
+    ];
+    if (remove.isEmpty) {
+      return save(write, label: 'voorstel overnemen');
+    }
+    return delete(write, remove, label: 'voorstel overnemen');
+  }
+
+  Future<bool> reject(Proposal proposal, {String? note}) => save(<Record>[
+    proposal
+        .decide(ProposalStatus.rejected, Stamp.now(Author.user))
+        .withNote(note),
+  ], label: 'voorstel afwijzen');
+
+  Future<void> notDuplicate(String a, String b) async {
+    await store.notDuplicate(pairKey(a, b));
+    notifyListeners();
   }
 
   Future<void> setRoot(String personId) async {
@@ -272,6 +399,27 @@ final class TreeSession extends ChangeNotifier {
     message.dispose();
     dispose();
   }
+}
+
+/// A change made, to be undone.
+final class _Undo {
+  _Undo(
+    this.label, {
+    required this.before,
+    required this.made,
+    this.deleted = const <Record>[],
+  });
+
+  final String label;
+
+  /// The records changed, as they were.
+  final List<Record> before;
+
+  /// The records made new.
+  final List<String> made;
+
+  /// The records deleted, as they were.
+  final List<Record> deleted;
 }
 
 /// Gives the widgets beneath it the open tree, and rebuilds them when it

@@ -11,7 +11,7 @@
 - [x] Who may be living.
 - [x] GEDCOM import, with media files found beside it (ADR 6).
 
-## 2. The app — first version done
+## 2. The app — done (1.0)
 
 - [x] Flutter app for Linux; first start: choose or make a tree folder, or
   import a GEDCOM file into a new one (ADR 8).
@@ -29,27 +29,34 @@
 - [x] Light, dark, or as the system is.
 - [x] A map (ADR 9): a life as a route, where the ancestors were born,
   every place; coordinates looked up in OpenStreetMap on request.
-- [ ] Undo.
-- [ ] An hourglass chart; printing and saving charts as PDF.
-- [ ] Marking people in a photo; media of events and citations shown.
+- [x] Undo (Ctrl+Z), of everything done in the app since it opened.
+- [x] An hourglass chart (zandloper).
+- [x] Marking people in a photo.
+- [ ] Printing and saving charts as PDF.
+- [ ] Media of events and citations shown.
 - [ ] Repositories listed on their own; places merged.
 - [ ] Keyboard: search with Ctrl+F, move through the list with arrows.
 
-## 3. Agents
+## 3. Agents — done (1.0)
 
-- [ ] `voorouder-mcp` (ADR 5): search and read people, families, places,
-  sources; relationship paths; open tasks and the research log.
-- [ ] Agents add repositories, sources and citations, and log searches,
-  directly; they propose facts, people and relationships.
-- [ ] The app's inbox of proposals: each shown against the tree as it is
-  now, accepted or rejected whole or in part.
-- [ ] Living and private people kept from agents.
+- [x] `voorouder-mcp` (ADR 5, 10): search and read people, families,
+  places, sources; ancestors and what is missing among them; kinship; open
+  tasks and the research log.
+- [x] Agents add repositories, sources and citations, log searches and
+  keep tasks directly; they propose facts, people and relationships.
+- [x] The app's inbox of proposals: each shown with its evidence and
+  reasoning, made over the tree as it is now, accepted or rejected whole.
+- [x] Living and private people kept from agents.
+- [x] Onderzoek: the research log and tasks in the app.
+- [ ] Proposals accepted in part.
 
 ## 4. More
 
-- [ ] GEDCOM export, so nothing is ever stuck here.
-- [ ] A timeline of a life; the map through time (a slider of years).
-- [ ] A relationship calculator: "achterneef in de vierde graad".
-- [ ] Duplicates found and merged.
+- [x] GEDCOM export, so nothing is ever stuck here; the living left out
+  or kept to their names.
+- [x] A timeline of a life, among the family's, with ages.
+- [ ] The map through time (a slider of years).
+- [x] Kinship: "achternicht, 1 generatie jonger".
+- [x] Duplicates found and merged.
 - [ ] Reports: a person's life, a family's, as PDF.
 - [ ] Android.

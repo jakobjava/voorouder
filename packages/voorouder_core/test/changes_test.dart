@@ -1,5 +1,4 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:voorouder/src/edits.dart';
+import 'package:test/test.dart';
 import 'package:voorouder_core/voorouder_core.dart';
 
 FamilyTree apply(FamilyTree tree, List<Record> records) {

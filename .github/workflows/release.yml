@@ -17,7 +17,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - id: version
         run: |
           version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' app/voorouder/pubspec.yaml)
@@ -31,7 +31,7 @@ jobs:
     needs: version
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
@@ -44,10 +44,13 @@ jobs:
       - run: dart tool/check.dart
       - working-directory: app/voorouder
         run: flutter build linux --release
+      - name: Build voorouder-mcp
+        run: dart compile exe packages/voorouder_mcp/bin/voorouder_mcp.dart -o voorouder-mcp
       - name: Package
         run: |
           mkdir stage
           cp -a app/voorouder/build/linux/x64/release/bundle stage/voorouder
+          cp voorouder-mcp stage/voorouder/
           cp LICENSE-MIT LICENSE-APACHE stage/voorouder/
           tar -C stage -czf voorouder-${{ needs.version.outputs.version }}-linux-x64.tar.gz voorouder
       - uses: actions/upload-artifact@v4
@@ -60,7 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:base-devel
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           name: linux
@@ -104,4 +107,6 @@ jobs:
             --generate-notes \
             --notes "**Arch Linux:** \`sudo pacman -U voorouder-$VERSION-1-x86_64.pkg.tar.zst\`, then start voorouder from the menu or with \`voorouder\`.
 
-          **Other Linux:** unpack \`voorouder-$VERSION-linux-x64.tar.gz\` and start \`voorouder/voorouder\`; it needs GTK 3."
+          **Other Linux:** unpack \`voorouder-$VERSION-linux-x64.tar.gz\` and start \`voorouder/voorouder\`; it needs GTK 3.
+
+          **Agents:** \`voorouder-mcp\` comes with it — with Claude Code: \`claude mcp add voorouder -- voorouder-mcp\` (Arch), or the path of \`voorouder/voorouder-mcp\` (other Linux)."

@@ -288,3 +288,118 @@ List<Record> demoTree() {
   );
   return records;
 }
+
+/// Research on [tree]'s people as an agent would leave it: a task, two
+/// searches, and a proposal, made with [fingerprint] as the store reads
+/// its files.
+List<Record> demoResearch(
+  FamilyTree tree, {
+  required String? Function(Record) fingerprint,
+}) {
+  final records = <Record>[];
+  final agent = Author.agent('claude-code');
+  final at = Stamp(DateTime.utc(2026, 12, 12, 14), agent);
+  final ancestors = tree.ancestors(
+    (tree.people.toList()..sort((a, b) => a.id.compareTo(b.id))).first.id,
+    generations: 5,
+  );
+  // Number 6, whose mother (13) is not known.
+  final child = ancestors[6]!;
+  final (father, _) = tree.parents(child.id);
+  final civil = tree.all<Source>().first;
+  final repository = tree.all<Repository>().first;
+
+  final citation = Citation(
+    id: _id(),
+    created: at,
+    changed: at,
+    sourceId: civil.id,
+    page: 'akte 112',
+    url: 'https://www.openarchieven.nl/gld:0000',
+    date: GenDate.parse('14 MAR 1893'),
+    transcription:
+        'Heden verscheen ${father?.name.full ?? 'de vader'}, landbouwer, '
+        'die verklaarde dat uit hem en Johanna Kemper, zijne echtgenoote, '
+        'geboren is een kind van het '
+        '${child.sex == Sex.female ? 'vrouwelijk' : 'mannelijk'} geslacht, '
+        'genaamd ${child.name.given}.',
+    confidence: Confidence.primary,
+  );
+  records
+    ..add(citation)
+    ..add(
+      Task(
+        id: _id(),
+        created: _stamp,
+        changed: _stamp,
+        title: 'Overlijden van ${child.name.full} zoeken in Arnhem',
+        personIds: <String>[child.id],
+      ),
+    )
+    ..add(
+      ResearchEntry(
+        id: _id(),
+        created: Stamp(DateTime.utc(2026, 12, 12, 13), agent),
+        changed: Stamp(DateTime.utc(2026, 12, 12, 13), agent),
+        question: 'Wie was de moeder van ${child.name.full}?',
+        personIds: <String>[child.id],
+        searched:
+            'OpenArchieven, geboorten Gelderland 1890–1895, op ${child.name.given} ${child.name.surname}',
+        repositoryId: repository.id,
+        url: 'https://www.openarchieven.nl',
+        result: ResearchResult.found,
+        citations: <String>[citation.id],
+        notes: const <String>['Geboorteakte noemt beide ouders.'],
+      ),
+    )
+    ..add(
+      ResearchEntry(
+        id: _id(),
+        created: Stamp(DateTime.utc(2026, 12, 10, 9), Author.user),
+        changed: Stamp(DateTime.utc(2026, 12, 10, 9), Author.user),
+        question: 'Doop van ${child.name.full} in Velp?',
+        personIds: <String>[child.id],
+        searched: 'Doopboek NH Velp 1890–1895',
+        repositoryId: repository.id,
+        result: ResearchResult.notFound,
+      ),
+    );
+
+  final view = FamilyTree(<Record>[...tree.records, citation]);
+  final b = ProposalBuilder(view, fingerprint: fingerprint);
+  final mother = newPerson(
+    given: 'Johanna',
+    surname: 'Kemper',
+    sex: Sex.female,
+    by: agent,
+  );
+  b
+    ..put(mother)
+    ..putAll(addParent(b.view, child.id, mother, by: agent));
+  final birth = child.birthOrBaptism;
+  if (birth != null) {
+    final now = b.current<Person>(child.id)!;
+    b.put(
+      now.copyWith(
+        events: <Event>[
+          for (final e in now.events)
+            e.id == birth.id
+                ? e.copyWith(citations: <String>[...e.citations, citation.id])
+                : e,
+        ],
+      ),
+    );
+  }
+  records.add(
+    b.build(
+      summary: 'Moeder van ${child.name.full} uit geboorteakte Arnhem 1893',
+      reasoning:
+          'De geboorteakte (akte 112) noemt ${father?.name.full} als vader, '
+          'die al in de stamboom staat als vader van ${child.name.given}, met '
+          'dezelfde geboortedatum. De moeder heet Johanna Kemper. Vrij zeker: '
+          'naam, datum, plaats en vader komen overeen.',
+      by: agent,
+    ),
+  );
+  return records;
+}

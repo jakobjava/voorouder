@@ -1,6 +1,6 @@
 name: voorouder_core
 description: The family tree's model, dates, names and files, in pure Dart.
-version: 0.1.0
+version: 1.0.0
 publish_to: none
 resolution: workspace
 

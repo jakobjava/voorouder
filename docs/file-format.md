@@ -6,7 +6,7 @@ and agents alike and read by both. This is format 1.
 ## The folder
 
 ```
-voorouder.json             the tree: {"kind": "tree", "format": 1, "id", "name", "rootPerson"?, "created"}
+voorouder.json             the tree: {"kind": "tree", "format": 1, "id", "name", "rootPerson"?, "notDuplicates"?, "created"}
 people/<id>.json           families/  places/  repositories/  sources/
 citations/<id>.json        media/  research/  tasks/  proposals/
 files/<ab>/<sha-256>.<ext> the files media show, named by their contents
@@ -135,7 +135,15 @@ how), `repository`, `source`, `url`, `result` (`found`, `partlyFound`,
 
 **proposal** — an agent's proposed changes: `summary`, `reasoning`,
 `status` (`pending`, `accepted`, `rejected`), `changes`, `decided` (a
-stamp). A change is `{"kind", "id", "base", "record"}`: the record as it
-would be (null to delete), and `base`, the SHA-256 of the record's file it
-was made from (null for a new record), so a change made to an older
-version can be shown against what the record is now.
+stamp). A change is `{"kind", "id", "base", "before"?, "record"}`: the
+record as it would be (null to delete); `before`, the record as it was
+when the change was made (none for a new record); and `base`, the SHA-256
+of the record's file it was made from. When the file is still `base`, the
+record is written as proposed; when it changed since, what the proposal
+changed from `before` is made again over the record as it is now — lists
+merged by what was added, changed and taken out, a field both changed
+differently kept as it is now (`mergeRecords`).
+
+`notDuplicates` in `voorouder.json` lists pairs of people said not to be
+one — two ids joined by `+`, the smaller first — so they are not shown as
+possible duplicates again.

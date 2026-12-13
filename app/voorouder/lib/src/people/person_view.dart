@@ -10,6 +10,7 @@ import 'package:voorouder_core/voorouder_core.dart';
 
 import '../edits.dart';
 import '../look/theme.dart';
+import '../media/media_dialog.dart';
 import '../session.dart';
 import '../widgets.dart';
 import '../words.dart';
@@ -72,12 +73,38 @@ class PersonView extends StatelessWidget {
               SectionTitle(
                 'Levensloop',
                 actions: <Widget>[
+                  TextButton(
+                    onPressed: () =>
+                        session.setFamilyTimeline(!session.familyTimeline),
+                    child: Text(
+                      session.familyTimeline
+                          ? 'Alleen eigen'
+                          : 'Met familie en leeftijd',
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ),
                   AddButton('Gebeurtenis', onPressed: act.addEvent),
                 ],
               ),
               if (events.isEmpty) const Quiet('Nog niets bekend.'),
-              for (final e in events)
-                _EventRow(event: e, tree: tree, onTap: () => act.editEvent(e)),
+              if (session.familyTimeline)
+                for (final entry in tree.timeline(person.id))
+                  _TimelineRow(
+                    entry: entry,
+                    tree: tree,
+                    onTap: entry.role == TimelineRole.self
+                        ? () => act.editEvent(entry.event)
+                        : entry.role == TimelineRole.family
+                        ? null
+                        : () => session.select(entry.person.id),
+                  )
+              else
+                for (final e in events)
+                  _EventRow(
+                    event: e,
+                    tree: tree,
+                    onTap: () => act.editEvent(e),
+                  ),
               const SectionTitle('Familie'),
               _Family(person: person, act: act),
               ..._sources(context, session, person),
@@ -196,7 +223,13 @@ class PersonView extends StatelessWidget {
           spacing: 10,
           runSpacing: 10,
           children: <Widget>[
-            for (final m in media) _Thumbnail(media: m, session: session),
+            for (final m in media)
+              _Thumbnail(
+                media: m,
+                session: session,
+                onTap: () =>
+                    mediaDialog(context, session, m.id, personId: person.id),
+              ),
           ],
         ),
     ];
@@ -295,6 +328,7 @@ class _Header extends StatelessWidget {
                     ),
                 ],
               ),
+              _Kinship(person: person, session: act.session),
             ],
           ),
         ),
@@ -668,10 +702,15 @@ class _AddLine extends StatelessWidget {
 }
 
 class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.media, required this.session});
+  const _Thumbnail({
+    required this.media,
+    required this.session,
+    required this.onTap,
+  });
 
   final Media media;
   final TreeSession session;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -680,47 +719,51 @@ class _Thumbnail extends StatelessWidget {
     final image = file != null && file.mimeType.startsWith('image/');
     return Tooltip(
       message: media.title ?? media.originalPath ?? '',
-      child: Container(
-        width: 120,
-        height: 120,
-        decoration: BoxDecoration(
-          border: Border.all(color: t.line),
-          borderRadius: AppTheme.radius,
-          color: t.panel,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: image
-            ? Image.file(
-                File(session.store.folder.filePath(file)),
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) =>
-                    const Icon(Icons.broken_image_outlined),
-              )
-            : Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Icon(
-                      file == null
-                          ? Icons.link_off
-                          : Icons.description_outlined,
-                      color: t.muted,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Text(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppTheme.radius,
+        child: Container(
+          width: 120,
+          height: 120,
+          decoration: BoxDecoration(
+            border: Border.all(color: t.line),
+            borderRadius: AppTheme.radius,
+            color: t.panel,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: image
+              ? Image.file(
+                  File(session.store.folder.filePath(file)),
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) =>
+                      const Icon(Icons.broken_image_outlined),
+                )
+              : Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
                         file == null
-                            ? 'Bestand niet gevonden'
-                            : (media.title ?? ''),
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.5, color: t.muted),
+                            ? Icons.link_off
+                            : Icons.description_outlined,
+                        color: t.muted,
                       ),
-                    ),
-                  ],
+                      Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: Text(
+                          file == null
+                              ? 'Bestand niet gevonden'
+                              : (media.title ?? ''),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.5, color: t.muted),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+        ),
       ),
     );
   }
@@ -753,6 +796,132 @@ class _AgentNote extends StatelessWidget {
           style: TextStyle(color: t.faint, fontSize: 12.5),
         ),
       ],
+    );
+  }
+}
+
+/// How the person is related to the one the tree starts from.
+class _Kinship extends StatelessWidget {
+  const _Kinship({required this.person, required this.session});
+
+  final Person person;
+  final TreeSession session;
+
+  @override
+  Widget build(BuildContext context) {
+    final root = session.store.info.rootPersonId;
+    if (root == null || root == person.id) return const SizedBox.shrink();
+    final k = session.tree.kinship(root, person.id);
+    if (k == null) return const SizedBox.shrink();
+    final t = Tones.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Text.rich(
+        TextSpan(
+          style: TextStyle(color: t.muted),
+          children: <InlineSpan>[
+            TextSpan(text: '${_capital(k.dutch)} van '),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.baseline,
+              baseline: TextBaseline.alphabetic,
+              child: LinkText(
+                displayName(k.from),
+                onTap: () => session.select(k.from.id),
+              ),
+            ),
+            if (k.degree > 1 && k.viaPartner == null)
+              TextSpan(
+                text: ' · ${k.degree}e graad, via ${displayName(k.ancestor)}',
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _capital(String s) =>
+      s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+}
+
+/// An event on a life's timeline: the person's own, or a relative's, with
+/// the person's age then.
+class _TimelineRow extends StatelessWidget {
+  const _TimelineRow({required this.entry, required this.tree, this.onTap});
+
+  final TimelineEntry entry;
+  final FamilyTree tree;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tones.of(context);
+    final e = entry.event;
+    final own = entry.role == TimelineRole.self;
+    final who = switch (entry.role) {
+      TimelineRole.self => '',
+      TimelineRole.family => 'met ${displayName(entry.person)}',
+      TimelineRole.parent =>
+        '${entry.person.sex == Sex.female ? 'moeder' : 'vader'} ${displayName(entry.person)}',
+      TimelineRole.partner => 'partner ${displayName(entry.person)}',
+      TimelineRole.child =>
+        '${entry.person.sex == Sex.female
+            ? 'dochter'
+            : entry.person.sex == Sex.male
+            ? 'zoon'
+            : 'kind'} ${displayName(entry.person)}',
+      TimelineRole.sibling =>
+        '${entry.person.sex == Sex.female
+            ? 'zus'
+            : entry.person.sex == Sex.male
+            ? 'broer'
+            : 'broer of zus'} ${displayName(entry.person)}',
+      TimelineRole.grandchild => 'kleinkind ${displayName(entry.person)}',
+    };
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppTheme.radius,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            SizedBox(
+              width: 44,
+              child: Text(
+                entry.age == null ? '' : '${entry.age}',
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  color: t.faint,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            SizedBox(
+              width: 150,
+              child: Text(
+                eventTitle(e),
+                style: TextStyle(
+                  color: own ? null : t.muted,
+                  fontWeight: own ? FontWeight.w600 : null,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                <String>[
+                  if (who.isNotEmpty) who,
+                  ?e.value,
+                  whenAndWhere(tree, e),
+                ].where((x) => x.isNotEmpty).join(' · '),
+                style: TextStyle(color: own ? null : t.muted),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

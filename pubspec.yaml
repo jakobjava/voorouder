@@ -10,6 +10,7 @@ workspace:
   - packages/voorouder_charts
   - packages/voorouder_core
   - packages/voorouder_gedcom
+  - packages/voorouder_mcp
   - packages/voorouder_store
 
 dev_dependencies:

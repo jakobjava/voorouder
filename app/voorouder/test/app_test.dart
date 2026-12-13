@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:voorouder/src/app.dart';
@@ -127,5 +128,58 @@ void main() {
       tree.all<Place>().where((p) => p.name == 'Gelderland'),
       hasLength(1),
     );
+  });
+
+  testWidgets('an agent\'s proposal accepted, and undone', (tester) async {
+    final research = await tester.runAsync(() async {
+      final records = demoResearch(
+        store.tree,
+        fingerprint: (r) => store.folder.fingerprintOf(r)?.sha256,
+      );
+      await store.putAsIs(records);
+      return records;
+    });
+    final proposal = research!.whereType<Proposal>().single;
+    final newPersonId = proposal.changes
+        .firstWhere((c) => c.kind == RecordKind.person && c.base == null)
+        .id;
+    app.session!.show(Section.proposals);
+    await start(tester);
+    expect(find.text('Wacht op jou (1)'.toUpperCase()), findsOneWidget);
+
+    await tester.tap(find.text('Overnemen'));
+    await settle(tester);
+    final tree = app.session!.tree;
+    expect(tree.get<Person>(newPersonId)?.name.full, 'Johanna Kemper');
+    expect(tree.get<Proposal>(proposal.id)!.status, ProposalStatus.accepted);
+
+    // Ctrl+Z: as it was, the proposal waiting again.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await settle(tester);
+    expect(tree.get<Person>(newPersonId), isNull);
+    expect(tree.get<Proposal>(proposal.id)!.status, ProposalStatus.pending);
+    final again = await tester.runAsync(
+      () => TreeStore.open(store.folder.path),
+    );
+    expect(again!.tree.get<Person>(newPersonId), isNull);
+  });
+
+  testWidgets('a person deleted is back after undoing', (tester) async {
+    final session = app.session!;
+    final anna = session.tree.people.firstWhere(
+      (p) => p.name.full == 'Anna Vos',
+    );
+    final families = session.tree.familiesOf(anna.id).length;
+    await start(tester);
+    final (changed, removed) = deletePerson(session.tree, anna.id);
+    await tester.runAsync(() => session.delete(changed, removed));
+    await settle(tester);
+    expect(session.tree.get<Person>(anna.id), isNull);
+    await tester.runAsync(session.undo);
+    await settle(tester);
+    expect(session.tree.get<Person>(anna.id)?.name.full, 'Anna Vos');
+    expect(session.tree.familiesOf(anna.id), hasLength(families));
   });
 }
