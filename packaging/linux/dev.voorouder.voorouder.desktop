@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=voorouder
+GenericName=Stamboomonderzoek
+Comment=Stambomen, bronnen en onderzoek op één plek
+Exec=voorouder
+Icon=dev.voorouder.voorouder
+Terminal=false
+Categories=Office;Education;
+Keywords=stamboom;genealogie;voorouders;GEDCOM;family tree;genealogy;
+StartupWMClass=dev.voorouder.voorouder

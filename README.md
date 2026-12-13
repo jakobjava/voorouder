@@ -27,11 +27,29 @@ The app speaks Dutch.
 - **Dates as records give them.** "ca. 1725", "vóór 1832", "tussen 1840
   en 1845", "1750/51": kept as said, placed in time as well as can be.
 
+## Getting it
+
+From [the releases](https://github.com/jakobjava/voorouder/releases):
+
+- **Arch Linux:** `sudo pacman -U voorouder-…-x86_64.pkg.tar.zst`, then
+  start it from the menu or with `voorouder`.
+- **Other Linux:** unpack `voorouder-…-linux-x64.tar.gz` and start
+  `voorouder/voorouder`; it needs GTK 3.
+
+A release is made by pushing a tag of the app's version — `v0.1.0` for
+`version: 0.1.0` in `app/voorouder/pubspec.yaml` — which builds both
+(`.github/workflows/release.yml`, `packaging/`).
+
+On first start, open a tree folder, make a new one, or read a GEDCOM file
+into a new one — in a folder OneDrive keeps, to have it on every computer.
+
 ## Status
 
-Early. Built so far: the model, the tree folder, and GEDCOM import, which
-reads a Gramps export of 98 people without a warning. The app, the charts
-and `voorouder-mcp` are next; see [docs/roadmap.md](docs/roadmap.md).
+Early. The app shows and edits people, their names, events, families,
+photos, notes and sources; draws a kwartierstaat, a waaier and a
+parenteel; lists sources with what each citation is used for, and places
+inside places. `voorouder-mcp` and the proposals inbox are next; see
+[docs/roadmap.md](docs/roadmap.md).
 
 ## Development
 
@@ -39,25 +57,44 @@ and `voorouder-mcp` are next; see [docs/roadmap.md](docs/roadmap.md).
 packages/voorouder_core     the model, dates, names, the tree in memory (pure Dart)
 packages/voorouder_gedcom   GEDCOM files read into records
 packages/voorouder_store    the tree folder: read, written, watched, kept safe
+packages/voorouder_charts   chart layouts as geometry
+app/voorouder               the app (Flutter, Linux)
 docs/                       architecture, file format, decisions, roadmap
-tool/                       generators
+packaging/                  the icon, the desktop entry, Arch's PKGBUILD
+tool/                       the checks, and generators
+```
+
+To build it, install the [Flutter SDK](https://docs.flutter.dev/get-started)
+(3.47 or newer) and GTK 3's development files, then:
+
+```bash
+flutter pub get
+cd app/voorouder
+flutter run -d linux          # or: flutter build linux --release
 ```
 
 Start with [docs/architecture.md](docs/architecture.md) and
 [docs/file-format.md](docs/file-format.md); the reasons behind the main
 choices are in [docs/adr/](docs/adr/).
 
-To check everything:
+To check everything — formatting, analysis, every package's tests — as CI
+does:
 
 ```bash
-dart pub get
-dart analyze
-for p in core gedcom store; do (cd packages/voorouder_$p && dart test); done
+dart tool/check.dart
 ```
 
-`packages/voorouder_gedcom/test/real_tree_test.dart` also reads a real
-tree, `tree.ged` beside the repository or `VOOROUDER_GED`, when there is
-one. Family trees are never committed: they hold living people.
+To see the app's windows as pictures, in `app/voorouder/build/screens`:
+
+```bash
+cd app/voorouder
+VOOROUDER_SCREENS=1 flutter test test/screens_test.dart
+```
+
+They show a made-up family; `VOOROUDER_SCREENS_TREE=<tree folder>` shows a
+real one. `packages/voorouder_gedcom/test/real_tree_test.dart` also reads a
+real tree, `tree.ged` beside the repository or `VOOROUDER_GED`, when there
+is one. Family trees are never committed: they hold living people.
 
 ## Licence
 

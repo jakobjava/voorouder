@@ -51,6 +51,14 @@ void main() {
       expect(d.gedcom, 'JULIAN 5 MAR 1700');
       expect(GenDate.parse('JULIAN 5 MAR 1700'), d);
       expect(d.dutch, '5 maart 1700 (juliaans)');
+      // And read back as written.
+      expect(GenDate.parse(d.dutch), d);
+      expect(
+        GenDate.parse(GenDate.parse('ABT 1725')!.dutch)!.gedcom,
+        'ABT 1725',
+      );
+      expect(GenDate.parse('BET 1840 AND 1845')!.dutch, 'tussen 1840 en 1845');
+      expect(GenDate.parse('tussen 1840 en 1845')!.gedcom, 'BET 1840 AND 1845');
     });
 
     test('Hebrew and French dates stay words', () {

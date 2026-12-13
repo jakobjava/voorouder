@@ -1,0 +1,15 @@
+name: voorouder_charts
+description: Family tree charts laid out as plain geometry, to be drawn by the app.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.3
+
+dependencies:
+  meta: ^1.16.0
+  voorouder_core: ^0.1.0
+
+dev_dependencies:
+  test: ^1.25.0

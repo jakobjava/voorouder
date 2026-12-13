@@ -354,6 +354,9 @@ final class _DateReader {
   late List<String> _tokens;
   var _at = 0;
 
+  /// Every part is Julian, as a trailing "(juliaans)" says.
+  var _julian = false;
+
   GenDate? read() {
     var body = text;
     String? phrase;
@@ -363,6 +366,16 @@ final class _DateReader {
       phrase = bracket.group(1)!.trim();
       body = body.substring(0, bracket.start).trim();
       if (body.isEmpty) return GenDate.phrase(phrase);
+    }
+    // "5 maart 1700 (juliaans)", as GenDate.dutch writes a Julian date.
+    if (phrase != null &&
+        const <String>{
+          'juliaans',
+          'julian',
+          'julianisch',
+        }.contains(phrase.toLowerCase())) {
+      phrase = null;
+      _julian = true;
     }
     _tokens = _tokenize(body);
     if (_tokens.isEmpty) return null;
@@ -406,7 +419,7 @@ final class _DateReader {
 
   /// `[calendar] [day] [month] year`, or a numeric date.
   DatePart? _part() {
-    var calendar = Calendar.gregorian;
+    var calendar = _julian ? Calendar.julian : Calendar.gregorian;
     if (_at < _tokens.length) {
       final t = _tokens[_at];
       if (t == '@#djulian@' || t == 'julian' || t == 'juliaans') {

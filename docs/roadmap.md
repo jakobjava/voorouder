@@ -11,20 +11,26 @@
 - [x] Who may be living.
 - [x] GEDCOM import, with media files found beside it (ADR 6).
 
-## 2. The app
+## 2. The app — first version done
 
-- [ ] Flutter app for Linux; first start: choose or make a tree folder, or
-  import a GEDCOM file into a new one.
-- [ ] People: a list to search (`nameKey`), a person's page with names,
-  events, family, sources, photos, notes; editing all of it, with undo.
-- [ ] Charts (`voorouder_charts`): pedigree, fan (half and full circle),
-  descendants, hourglass; a click makes a person the centre.
-- [ ] Sources: repositories, sources and citations to browse and edit; a
-  citation made in a moment from a URL.
-- [ ] Media: photos and scans added, shown, and people marked in them.
-- [ ] Conflicts and damaged files shown, to settle.
-- [ ] Release: an Arch package and a Linux tarball on a `v*` tag, as
-  aantekening's.
+- [x] Flutter app for Linux; first start: choose or make a tree folder, or
+  import a GEDCOM file into a new one (ADR 8).
+- [x] People: a list to search (`nameKey`), a person's page with names,
+  events, family, sources, photos, notes; editing all of it.
+- [x] Charts (`voorouder_charts`): kwartierstaat, waaier, parenteel; a
+  click makes a person the centre, an empty box adds a parent.
+- [x] Sources: sources and their citations to browse and edit, with what
+  each is used for; citations made in the event dialog, a new source
+  named as it is typed.
+- [x] Places inside places, and what happened in each.
+- [x] Photos and scans added to a person, kept in the tree folder.
+- [x] Conflicts and damaged files shown, to settle.
+- [x] Release: an Arch package and a Linux tarball on a `v*` tag.
+- [ ] Undo.
+- [ ] An hourglass chart; printing and saving charts as PDF.
+- [ ] Marking people in a photo; media of events and citations shown.
+- [ ] Repositories listed on their own; places merged.
+- [ ] Keyboard: search with Ctrl+F, move through the list with arrows.
 
 ## 3. Agents
 

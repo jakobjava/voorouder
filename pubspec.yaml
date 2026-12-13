@@ -6,6 +6,8 @@ environment:
   sdk: ^3.13.3
 
 workspace:
+  - app/voorouder
+  - packages/voorouder_charts
   - packages/voorouder_core
   - packages/voorouder_gedcom
   - packages/voorouder_store

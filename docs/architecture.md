@@ -35,10 +35,24 @@ built with `dart build cli`.
   files; `TreeStore` is a tree open: the folder and the `FamilyTree` kept in
   step, every change written and announced, changes from elsewhere read.
   `Settings` is what this computer remembers: which tree is open.
-* **`voorouder_charts`** (to come) — chart layouts as plain geometry, without
-  Flutter, tested as numbers: pedigree, fan, descendants, hourglass.
+* **`voorouder_charts`** — chart layouts as plain geometry, without
+  Flutter, tested as numbers: the kwartierstaat (`pedigreeChart`, boxes by
+  Ahnentafel number, room left for parents not known), the waaier
+  (`fanChart`, rings of segments, the narrow inner rings written across,
+  the wide outer ones along the radius), the parenteel
+  (`descendantChart`, parents centred over their children, no two boxes
+  overlapping).
 * **`voorouder_mcp`** (to come) — `voorouder-mcp`.
-* **`app/voorouder`** (to come) — the app.
+* **`app/voorouder`** — the app (ADR 8). `AppState` is the app: no tree
+  open, or a `TreeSession`, which holds the `TreeStore` and what is shown
+  of it — the section, the person chosen, the chart — and is given to the
+  widgets by `SessionScope`, rebuilding them as the tree changes.
+  `edits.dart` works out what a change writes — a parent added to the
+  family the child was born into, a place made inside the places already
+  known, a person deleted out of their families — as plain functions
+  tested without a window. Pages: `people/` (the list and a person's
+  page, `PersonActions` what can be done to a person), `charts/`,
+  `sources/`, `places/`, `welcome/`; `dialogs/` the forms.
 
 ## The tree folder is the truth
 
@@ -84,9 +98,20 @@ private people (ADR 5).
 
 ## Testing
 
+`dart tool/check.dart` runs what CI runs: formatting, analysis, and every
+package's tests.
+
 Each package has its tests beside it (`dart test`). The GEDCOM tests read a
 made-up file, `test/fixtures/sample.ged`, which has the hard parts: names
 with prefixes, every sort of date, places with coordinates, shared notes,
 citations with transcriptions, sources written out in place, adoptions,
 broken pointers, privacy. A real tree is read too when one is beside the
 repository; it is never committed.
+
+The app's tests build a made-up Dutch family (`test/demo_tree.dart`) in a
+temporary tree folder. `app_test.dart` works the app as a person would —
+adding a mother, an event with a new place and a source — and reads the
+folder afresh to see it written; as files are written for real, the test
+gives real time and the test's own clock turns in alternation
+(`settle`). `screens_test.dart` draws every section, light and dark, in
+the app's typeface, as pictures to look at.

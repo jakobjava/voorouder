@@ -1,0 +1,35 @@
+# voorouder for Arch Linux, packaged from the Linux build the release
+# workflow makes (.github/workflows/release.yml), which also sets the
+# version and the sums. Built by hand, the build and the files it names
+# are put beside this file first:
+#
+#   voorouder-$pkgver-linux-x64.tar.gz   the bundle, in a folder voorouder,
+#                                        its licences beside the app
+#   dev.voorouder.voorouder.desktop      from packaging/linux
+#   voorouder.png                        from packaging/icon
+pkgname=voorouder
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='A hub for family history research'
+arch=('x86_64')
+url='https://github.com/jakobjava/voorouder'
+license=('MIT OR Apache-2.0')
+depends=('gtk3' 'libepoxy' 'fontconfig' 'glib2' 'gcc-libs' 'glibc')
+# Flutter's engine and the app are built stripped already.
+options=('!strip' '!debug')
+source=("voorouder-$pkgver-linux-x64.tar.gz"
+        'dev.voorouder.voorouder.desktop'
+        'voorouder.png')
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -d "$pkgdir/opt/voorouder" "$pkgdir/usr/bin"
+  cp -a voorouder/. "$pkgdir/opt/voorouder/"
+  ln -s /opt/voorouder/voorouder "$pkgdir/usr/bin/voorouder"
+  install -Dm644 dev.voorouder.voorouder.desktop \
+    "$pkgdir/usr/share/applications/dev.voorouder.voorouder.desktop"
+  install -Dm644 voorouder.png \
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps/dev.voorouder.voorouder.png"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" \
+    voorouder/LICENSE-MIT voorouder/LICENSE-APACHE
+}

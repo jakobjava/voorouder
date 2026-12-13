@@ -1,0 +1,107 @@
+name: Release
+
+# Push a tag of the app's version — v0.1.0 for `version: 0.1.0` in
+# app/voorouder/pubspec.yaml — to publish a release: a Linux bundle and an
+# Arch Linux package, on GitHub.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        run: |
+          version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' app/voorouder/pubspec.yaml)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME is not the app's version, $version."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+          cache: true
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+      - run: flutter pub get
+      - run: dart tool/check.dart
+      - working-directory: app/voorouder
+        run: flutter build linux --release
+      - name: Package
+        run: |
+          mkdir stage
+          cp -a app/voorouder/build/linux/x64/release/bundle stage/voorouder
+          cp LICENSE-MIT LICENSE-APACHE stage/voorouder/
+          tar -C stage -czf voorouder-${{ needs.version.outputs.version }}-linux-x64.tar.gz voorouder
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: voorouder-*-linux-x64.tar.gz
+
+  arch:
+    needs: [version, linux]
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: arch-build
+      - name: Package
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          cp packaging/arch/PKGBUILD packaging/linux/dev.voorouder.voorouder.desktop arch-build/
+          cp packaging/icon/voorouder.png arch-build/voorouder.png
+          sed -i "s/^pkgver=.*/pkgver=$VERSION/" arch-build/PKGBUILD
+          useradd -m builder
+          chown -R builder arch-build
+          cd arch-build
+          # The sums of what was just built, in place of the PKGBUILD's.
+          su builder -c 'makepkg -g' >> PKGBUILD
+          su builder -c 'makepkg --nodeps'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch
+          path: arch-build/*.pkg.tar.zst
+
+  release:
+    needs: [version, linux, arch]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "voorouder $VERSION" \
+            --generate-notes \
+            --notes "**Arch Linux:** \`sudo pacman -U voorouder-$VERSION-1-x86_64.pkg.tar.zst\`, then start voorouder from the menu or with \`voorouder\`.
+
+          **Other Linux:** unpack \`voorouder-$VERSION-linux-x64.tar.gz\` and start \`voorouder/voorouder\`; it needs GTK 3."
