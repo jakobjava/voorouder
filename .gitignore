@@ -1,0 +1,18 @@
+# Dart / Flutter
+# pubspec.lock is committed: this is an application, and builds should be
+# reproducible across machines and CI.
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Family trees are personal data, living people's included: never commit
+# one. Tests use made-up trees in test/fixtures.
+*.ged
+!**/test/fixtures/*.ged
+coverage/

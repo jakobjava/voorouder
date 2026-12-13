@@ -1,0 +1,15 @@
+name: voorouder_gedcom
+description: GEDCOM files read into, and written from, voorouder's records.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.3
+
+dependencies:
+  path: ^1.9.1
+  voorouder_core: ^0.1.0
+
+dev_dependencies:
+  test: ^1.25.0

@@ -1,0 +1,93 @@
+0 HEAD
+1 SOUR Testprogramma
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+1 PLAC
+2 FORM Plaats, Gemeente, Provincie, Land
+0 @I1@ INDI
+1 NAME Hendrik /van der Berg/
+2 GIVN Hendrik
+2 SPFX van der
+2 SURN Berg
+2 SOUR @S1@
+3 PAGE akte 12
+1 NAME Henk /Berg/
+2 TYPE aka
+1 SEX M
+1 BIRT
+2 DATE about 1725
+2 PLAC Velp, Rheden, Gelderland, Nederland
+3 MAP
+4 LATI N51.995
+4 LONG E5.979
+2 SOUR @S1@
+3 PAGE akte 12
+3 QUAY 3
+3 DATA
+4 DATE 3 MAR 1725
+4 TEXT Op heden is verschenen Jan van der Berg,
+5 CONT die verklaarde dat hem een zoon is geboren.
+1 OCCU smid
+2 DATE 1750/51
+2 PLAC Rheden, Gelderland, Nederland
+1 DEAT Y
+1 EVEN
+2 TYPE militie-inschrijving
+2 DATE BET 1745 AND 1746
+1 _UID 12345ABCDE
+1 FAMS @F1@
+1 FAMC @F0@
+2 PEDI birth
+1 NOTE @N1@
+1 OBJE
+2 FILE photos/hendrik.jpg
+3 FORM jpg
+3 TITL Hendrik op het erf
+1 CHAN
+2 DATE 1 JAN 2020
+0 @I2@ INDI
+1 NAME Maria /Jansdr/
+1 SEX F
+1 CHR
+2 DATE 2 FEB 1730
+2 PLAC Velp, Rheden, Gelderland, Nederland
+2 SOUR Doopboek Velp 1720-1740, folio 3
+1 FAMS @F1@
+1 RESN privacy
+0 @I3@ INDI
+1 NAME Jan /van der Berg/
+1 SEX M
+1 FAMC @F1@
+2 PEDI adopted
+0 @I4@ INDI
+1 NAME Grietje /Berg/
+1 SEX F
+1 BIRT
+2 DATE 31 FEB 1760
+1 FAMC @F1@
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+1 CHIL @I3@
+1 CHIL @I4@
+1 MARR
+2 DATE 5 MAY 1755
+2 PLAC Velp, Rheden, Gelderland, Nederland
+2 SOUR @S1@
+3 PAGE akte 12
+1 CHIL @I99@
+0 @S1@ SOUR
+1 TITL Burgerlijke Stand Rheden, geboorten
+1 AUTH Gemeente Rheden
+1 REPO @R1@
+2 CALN 0207A-12
+0 @R1@ REPO
+1 NAME Gelders Archief
+1 ADDR Marktstraat 1
+2 CITY Arnhem
+1 WWW https://www.geldersarchief.nl
+0 @N1@ NOTE Hendrik was smid in Velp.
+1 CONC  Zijn smidse stond aan de Hoofdstraat.
+0 TRLR

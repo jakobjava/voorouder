@@ -1,0 +1,14 @@
+name: voorouder_workspace
+description: Monorepo root for voorouder, a genealogy research app.
+publish_to: none
+
+environment:
+  sdk: ^3.13.3
+
+workspace:
+  - packages/voorouder_core
+  - packages/voorouder_gedcom
+  - packages/voorouder_store
+
+dev_dependencies:
+  flutter_lints: ^6.0.0

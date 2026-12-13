@@ -1,0 +1,17 @@
+name: voorouder_store
+description: The tree folder read, written, watched and kept safe.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.3
+
+dependencies:
+  crypto: ^3.0.7
+  path: ^1.9.1
+  voorouder_core: ^0.1.0
+  voorouder_gedcom: ^0.1.0
+
+dev_dependencies:
+  test: ^1.25.0
