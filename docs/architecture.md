@@ -26,7 +26,9 @@ built with `dart build cli`.
   folded for search (`foldForSearch`, `nameKey`); `FamilyTree`, all of a
   tree's records in memory with what joins them looked up — parents,
   partners, children, ancestors by Ahnentafel number, descendants, places
-  within places, what cites what; and `LivingEstimate`, who may be living.
+  within places, what cites what; `LivingEstimate`, who may be living; and
+  `Geography`, events put on the map — a life's stops, the ancestors'
+  birthplaces, every place with what happened there (ADR 9).
 * **`voorouder_gedcom`** — GEDCOM 5.5.1 (and what 5.5 and 7 share with it)
   read into records: character sets (UTF-8, UTF-16, ANSEL, Windows-1252), a
   lenient line parser, and the importer. Nothing imported is lost: what is
@@ -51,7 +53,8 @@ built with `dart build cli`.
   family the child was born into, a place made inside the places already
   known, a person deleted out of their families — as plain functions
   tested without a window. Pages: `people/` (the list and a person's
-  page, `PersonActions` what can be done to a person), `charts/`,
+  page, `PersonActions` what can be done to a person), `charts/`, `map/`
+  (the map, its tiles, and coordinates looked up in Nominatim),
   `sources/`, `places/`, `welcome/`; `dialogs/` the forms.
 
 ## The tree folder is the truth

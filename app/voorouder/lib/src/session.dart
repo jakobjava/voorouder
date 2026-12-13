@@ -11,15 +11,25 @@ import 'package:voorouder_core/voorouder_core.dart';
 import 'package:voorouder_store/voorouder_store.dart';
 
 /// The parts of the window.
-enum Section { people, charts, sources, places }
+enum Section { people, charts, map, sources, places }
 
 /// The kinds of chart.
 enum ChartKind { pedigree, fan, descendants }
 
+/// What the map shows.
+enum MapMode { life, ancestors, everything }
+
 /// The app: no tree open, or one.
 final class AppState extends ChangeNotifier {
-  AppState({Settings? settings, this.remember = true, this.watch = true})
-    : settings = settings ?? Settings.read();
+  AppState({
+    Settings? settings,
+    this.remember = true,
+    this.watch = true,
+    this.tiles = true,
+  }) : settings = settings ?? Settings.read();
+
+  /// Whether maps fetch their tiles from the internet; not in tests.
+  final bool tiles;
 
   /// Whether open trees watch their folder for changes; not in tests.
   final bool watch;
@@ -33,6 +43,19 @@ final class AppState extends ChangeNotifier {
 
   /// Why the last tree could not be opened.
   String? problem;
+
+  /// How the app looks: light, dark, or as the system is.
+  Appearance get appearance => settings.appearance;
+
+  void setAppearance(Appearance appearance) {
+    settings = settings.withAppearance(appearance);
+    try {
+      if (remember) settings.write();
+    } on FileSystemException {
+      // It looks so now all the same.
+    }
+    notifyListeners();
+  }
 
   /// Opens the tree the app had open last, if it is still there.
   Future<void> reopen() async {
@@ -89,7 +112,7 @@ final class AppState extends ChangeNotifier {
   void _start(TreeStore store) {
     unawaited(session?.close());
     problem = null;
-    session = TreeSession(store, watch: watch);
+    session = TreeSession(store, watch: watch, tiles: tiles);
     settings = settings.opened(store.folder.path);
     try {
       if (remember) settings.write();
@@ -103,7 +126,7 @@ final class AppState extends ChangeNotifier {
   Future<void> closeTree() async {
     final s = session;
     session = null;
-    settings = Settings(recentTrees: settings.recentTrees);
+    settings = settings.closed();
     try {
       if (remember) settings.write();
     } on FileSystemException {
@@ -116,7 +139,7 @@ final class AppState extends ChangeNotifier {
 
 /// A tree open in the window.
 final class TreeSession extends ChangeNotifier {
-  TreeSession(this.store, {bool watch = true}) {
+  TreeSession(this.store, {bool watch = true, this.tiles = true}) {
     _changes = store.changes.listen((_) => _changed());
     if (watch) store.watch();
     selectedId = store.info.rootPersonId ?? _firstPerson();
@@ -125,11 +148,16 @@ final class TreeSession extends ChangeNotifier {
   final TreeStore store;
   late final StreamSubscription<TreeChange> _changes;
 
+  /// Whether maps fetch their tiles from the internet.
+  final bool tiles;
+
   FamilyTree get tree => store.tree;
 
   Section section = Section.people;
   ChartKind chart = ChartKind.pedigree;
   int generations = 4;
+  MapMode mapMode = MapMode.life;
+  int mapGenerations = 6;
 
   /// The person shown, and the one charts are of.
   String? selectedId;
@@ -182,6 +210,16 @@ final class TreeSession extends ChangeNotifier {
 
   void setChart(ChartKind kind) {
     chart = kind;
+    notifyListeners();
+  }
+
+  void setMapMode(MapMode mode) {
+    mapMode = mode;
+    notifyListeners();
+  }
+
+  void setMapGenerations(int n) {
+    mapGenerations = n;
     notifyListeners();
   }
 

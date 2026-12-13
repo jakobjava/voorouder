@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:voorouder_charts/voorouder_charts.dart';
 import 'package:voorouder_core/voorouder_core.dart';
 
-import '../edits.dart';
 import '../look/theme.dart';
 import '../people/person_actions.dart';
 import '../session.dart';
@@ -152,37 +151,11 @@ class _Toolbar extends StatelessWidget {
               label: const Text('Beginpersoon'),
             ),
           const SizedBox(width: 6),
-          SizedBox(width: 240, child: _GoTo(session: session)),
+          SizedBox(width: 240, child: PersonSearchField(session: session)),
         ],
       ),
     );
   }
-}
-
-/// A search field that makes the person found the chart's.
-class _GoTo extends StatelessWidget {
-  const _GoTo({required this.session});
-
-  final TreeSession session;
-
-  @override
-  Widget build(BuildContext context) => Autocomplete<Person>(
-    displayStringForOption: displayName,
-    optionsBuilder: (v) => v.text.trim().isEmpty
-        ? const <Person>[]
-        : searchPeople(session.tree, v.text, limit: 8),
-    onSelected: (p) => session.select(p.id),
-    fieldViewBuilder: (context, controller, focus, submit) => TextField(
-      controller: controller,
-      focusNode: focus,
-      onSubmitted: (_) => submit(),
-      decoration: const InputDecoration(
-        hintText: 'Ga naar persoon',
-        prefixIcon: Icon(Icons.search, size: 18),
-        prefixIconConstraints: BoxConstraints(minWidth: 34),
-      ),
-    ),
-  );
 }
 
 enum _RootAt { left, top }

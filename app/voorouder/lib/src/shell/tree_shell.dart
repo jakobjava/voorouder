@@ -7,7 +7,9 @@ import 'package:voorouder_core/voorouder_core.dart';
 import '../charts/charts_page.dart';
 import '../dialogs/person_dialog.dart';
 import '../edits.dart';
+import '../look/appearance_button.dart';
 import '../look/theme.dart';
+import '../map/map_page.dart';
 import '../people/person_list.dart';
 import '../people/person_view.dart';
 import '../places/places_page.dart';
@@ -69,6 +71,7 @@ class _TreeShellState extends State<TreeShell> {
                   child: switch (session.section) {
                     Section.people => const _PeoplePage(),
                     Section.charts => const ChartsPage(),
+                    Section.map => const MapPage(),
                     Section.sources => const SourcesPage(),
                     Section.places => const PlacesPage(),
                   },
@@ -105,22 +108,29 @@ class _Sidebar extends StatelessWidget {
       ),
     );
     return SizedBox(
-      width: 210,
+      width: 224,
       child: Material(
         color: t.panel,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 16, 2),
-              child: Text(
-                'voorouder',
-                style: TextStyle(
-                  color: t.accent,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                  letterSpacing: 0.3,
-                ),
+              padding: const EdgeInsets.fromLTRB(20, 12, 6, 0),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      'voorouder',
+                      style: TextStyle(
+                        color: t.accent,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ),
+                  AppearanceButton(app: app),
+                ],
               ),
             ),
             Padding(
@@ -141,6 +151,7 @@ class _Sidebar extends StatelessWidget {
               tree.people.length,
             ),
             item(Section.charts, Icons.account_tree_outlined, 'Stamboom', null),
+            item(Section.map, Icons.map_outlined, 'Kaart', null),
             item(
               Section.sources,
               Icons.menu_book_outlined,
@@ -155,14 +166,23 @@ class _Sidebar extends StatelessWidget {
             ),
             const Spacer(),
             Padding(
-              padding: const EdgeInsets.all(12),
-              child: Tooltip(
-                message: session.store.folder.path,
-                child: TextButton.icon(
-                  onPressed: app.closeTree,
-                  icon: const Icon(Icons.folder_open_outlined, size: 16),
-                  label: const Text('Andere stamboom'),
-                ),
+              padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Tooltip(
+                      message: session.store.folder.path,
+                      child: TextButton.icon(
+                        onPressed: app.closeTree,
+                        icon: const Icon(Icons.folder_open_outlined, size: 16),
+                        label: const Text(
+                          'Andere stamboom',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

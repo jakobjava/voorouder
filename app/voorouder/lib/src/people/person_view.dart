@@ -310,6 +310,15 @@ class _Header extends StatelessWidget {
           icon: const Icon(Icons.account_tree_outlined, size: 16),
           label: const Text('Stamboom'),
         ),
+        const SizedBox(width: 6),
+        OutlinedButton.icon(
+          onPressed: () {
+            act.session.setMapMode(MapMode.life);
+            act.session.select(person.id, section: Section.map);
+          },
+          icon: const Icon(Icons.map_outlined, size: 16),
+          label: const Text('Kaart'),
+        ),
         PopupMenuButton<String>(
           tooltip: 'Meer',
           icon: const Icon(Icons.more_vert),

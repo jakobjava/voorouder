@@ -1,5 +1,5 @@
 /// Where the app keeps what it remembers on this computer: which tree
-/// folder is open.
+/// folder is open, and how the app looks.
 library;
 
 import 'dart:convert';
@@ -10,7 +10,11 @@ import 'package:path/path.dart' as p;
 /// The settings of this computer, shared by the app and `voorouder-mcp`:
 /// `$XDG_CONFIG_HOME/voorouder/settings.json`.
 final class Settings {
-  Settings({this.treePath, this.recentTrees = const <String>[]});
+  Settings({
+    this.treePath,
+    this.recentTrees = const <String>[],
+    this.appearance = Appearance.system,
+  });
 
   /// Reads the settings, or gives empty ones.
   static Settings read() {
@@ -25,6 +29,11 @@ final class Settings {
         recentTrees: recent is List
             ? recent.whereType<String>().toList()
             : const <String>[],
+        appearance:
+            Appearance.values
+                .where((a) => a.name == json['appearance'])
+                .firstOrNull ??
+            Appearance.system,
       );
     } on FormatException {
       return Settings();
@@ -47,6 +56,9 @@ final class Settings {
   /// Tree folders opened before, the last first.
   final List<String> recentTrees;
 
+  /// Light, dark, or as the system is.
+  final Appearance appearance;
+
   /// The tree folder to open: `VOOROUDER_TREE`, else the app's.
   static String? treeFolder() =>
       Platform.environment['VOOROUDER_TREE'] ?? read().treePath;
@@ -58,6 +70,18 @@ final class Settings {
       path,
       ...recentTrees.where((r) => r != path),
     ].take(8).toList(),
+    appearance: appearance,
+  );
+
+  /// These settings with no tree open.
+  Settings closed() =>
+      Settings(recentTrees: recentTrees, appearance: appearance);
+
+  /// These settings with [appearance].
+  Settings withAppearance(Appearance appearance) => Settings(
+    treePath: treePath,
+    recentTrees: recentTrees,
+    appearance: appearance,
   );
 
   void write() {
@@ -68,8 +92,12 @@ final class Settings {
       const JsonEncoder.withIndent('  ').convert(<String, Object?>{
         'tree': treePath,
         'recentTrees': recentTrees,
+        'appearance': appearance.name,
       }),
     );
     temp.renameSync(f.path);
   }
 }
+
+/// How the app looks.
+enum Appearance { system, light, dark }

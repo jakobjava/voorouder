@@ -59,8 +59,12 @@ void main() {
         ? Brightness.dark
         : Brightness.light;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    final app = AppState(settings: Settings(), remember: false, watch: false)
-      ..show(store);
+    final app = AppState(
+      settings: Settings(),
+      remember: false,
+      watch: false,
+      tiles: false,
+    )..show(store);
     final session = app.session!;
     final first = store.tree.people.toList()
       ..sort((a, b) => a.id.compareTo(b.id));
@@ -93,6 +97,15 @@ void main() {
         ..setChart(ChartKind.descendants)
         ..setGenerations(4);
     },
+    'map-life': (s) => s
+      ..show(Section.map)
+      ..setMapMode(MapMode.life),
+    'map-ancestors': (s) => s
+      ..show(Section.map)
+      ..setMapMode(MapMode.ancestors),
+    'map-everything': (s) => s
+      ..show(Section.map)
+      ..setMapMode(MapMode.everything),
     'sources': (s) {
       final source = s.tree.all<Source>().firstOrNull;
       if (source != null) s.showSource(source.id);

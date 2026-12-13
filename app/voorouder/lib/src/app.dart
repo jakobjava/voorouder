@@ -4,6 +4,8 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'package:voorouder_store/voorouder_store.dart' show Appearance;
+
 import 'look/theme.dart';
 import 'session.dart';
 import 'shell/tree_shell.dart';
@@ -15,8 +17,16 @@ class VoorouderApp extends StatelessWidget {
   final AppState app;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: app, builder: (context, _) => _app());
+
+  Widget _app() => MaterialApp(
     title: 'voorouder',
+    themeMode: switch (app.appearance) {
+      Appearance.system => ThemeMode.system,
+      Appearance.light => ThemeMode.light,
+      Appearance.dark => ThemeMode.dark,
+    },
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light(),
     darkTheme: AppTheme.dark(),

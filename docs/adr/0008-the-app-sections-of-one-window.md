@@ -10,8 +10,9 @@ used at a desk, beside archive websites, on Linux.
 
 ## Decision
 
-**One window, four sections**, chosen in a sidebar: *Personen* (a list to
-search beside the person's page), *Stamboom* (the charts), *Bronnen*
+**One window, five sections**, chosen in a sidebar: *Personen* (a list to
+search beside the person's page), *Stamboom* (the charts), *Kaart* (the
+map, ADR 9), *Bronnen*
 (sources beside a source's page) and *Plaatsen* (places inside places
 beside a place's page). Everything that names a person, a source or a
 place goes to it on a click. A chart is of the person chosen; clicking a
@@ -34,8 +35,9 @@ the widgets, and saved in one call; if a file changed elsewhere meanwhile,
 the tree is read again and the person told, and nothing is overwritten.
 
 **Looks.** Paper tones, one green accent, IBM Plex Sans, no ripples, no
-animated page changes; boxes in charts tinted by sex. Light and dark follow
-the system.
+animated page changes; boxes in charts tinted by sex. Light, dark, or as
+the system is: chosen with the button beside the app's name, remembered in
+the settings (`appearance`).
 
 ## Consequences
 

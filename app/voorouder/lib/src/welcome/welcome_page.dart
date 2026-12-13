@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:voorouder_core/voorouder_core.dart';
 import 'package:voorouder_store/voorouder_store.dart';
 
+import '../look/appearance_button.dart';
 import '../look/theme.dart';
 import '../session.dart';
 import '../widgets.dart';
@@ -116,6 +117,11 @@ class _WelcomePageState extends State<WelcomePage> {
     final t = Tones.of(context);
     final recent = app.settings.recentTrees.where(TreeFolder.isTree).toList();
     return Scaffold(
+      floatingActionButtonLocation: FloatingActionButtonLocation.endTop,
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: AppearanceButton(app: app),
+      ),
       body: Center(
         child: SizedBox(
           width: 520,

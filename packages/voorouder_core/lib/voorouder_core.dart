@@ -7,5 +7,6 @@ export 'src/model/json.dart' show JsonObject;
 export 'src/model/record.dart';
 export 'src/text/fold.dart';
 export 'src/tree/family_tree.dart';
+export 'src/tree/geography.dart';
 export 'src/tree/living.dart';
 export 'src/ulid.dart';

@@ -24,15 +24,13 @@ const _surnames = <(String, String)>[
   ('ten', 'Have'), ('', 'Willemsen'), ('van', 'Ommen'), ('', 'Kok'),
   ('', 'Arends'), ('van de', 'Kamp'), ('', 'Brouwer'), ('', 'Visser'),
 ];
-const _places = <String>[
-  'Velp',
-  'Arnhem',
-  'Rheden',
-  'Dieren',
-  'Doesburg',
-  'Zutphen',
-  'Wageningen',
-  'Ede',
+
+/// The places, where they really are.
+const _places = <(String, double, double)>[
+  ('Velp', 52.0000, 5.9850), ('Arnhem', 51.9851, 5.8987), //
+  ('Rheden', 52.0110, 6.0300), ('Dieren', 52.0520, 6.1010),
+  ('Doesburg', 52.0120, 6.1390), ('Zutphen', 52.1380, 6.2010),
+  ('Wageningen', 51.9700, 5.6650), ('Ede', 52.0400, 5.6660),
 ];
 
 /// The demo tree's records; the person charts start from is first.
@@ -55,7 +53,7 @@ List<Record> demoTree() {
     parentId: nl.id,
   );
   final places = <Place>[
-    for (final (i, name) in _places.indexed)
+    for (final (name, lat, lon) in _places)
       Place(
         id: _id(),
         created: _stamp,
@@ -63,8 +61,8 @@ List<Record> demoTree() {
         name: name,
         type: PlaceType.city,
         parentId: gld.id,
-        latitude: 52.0 + i / 50,
-        longitude: 5.9 + i / 40,
+        latitude: lat,
+        longitude: lon,
       ),
   ];
   records
@@ -171,6 +169,12 @@ List<Record> demoTree() {
         citations: citations,
       ),
     );
+    if (n == 1) {
+      events
+        ..add(event(EventType.residence, '1975', 0))
+        ..add(event(EventType.residence, '1983', 5))
+        ..add(event(EventType.residence, '2004', 6));
+    }
     if (n > 1) {
       events.add(event(EventType.death, '${born + 55 + n % 25}', n + 2));
     }

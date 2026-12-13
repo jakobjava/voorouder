@@ -7,6 +7,8 @@ import 'package:voorouder_core/voorouder_core.dart';
 
 import '../dialogs/record_dialogs.dart';
 import '../look/theme.dart';
+import '../map/geocode_dialog.dart';
+import '../map/place_map.dart';
 import '../session.dart';
 import '../widgets.dart';
 import '../words.dart';
@@ -227,15 +229,37 @@ class _PlaceView extends StatelessWidget {
                   ],
                 ],
               ),
-              if (place.hasCoordinates)
+              if (place.hasCoordinates) ...<Widget>[
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: LinkText(
-                    '${place.latitude!.toStringAsFixed(5)}, ${place.longitude!.toStringAsFixed(5)} — op de kaart',
+                    '${place.latitude!.toStringAsFixed(5)}, ${place.longitude!.toStringAsFixed(5)} — bij OpenStreetMap',
                     onTap: () => launchUrl(
                       Uri.parse(
                         'https://www.openstreetmap.org/?mlat=${place.latitude}&mlon=${place.longitude}#map=13/${place.latitude}/${place.longitude}',
                       ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                PlaceMap(
+                  key: ValueKey<String>(
+                    '${place.id} ${place.latitude} ${place.longitude}',
+                  ),
+                  latitude: place.latitude!,
+                  longitude: place.longitude!,
+                  tiles: session.tiles,
+                ),
+              ] else
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: AddButton(
+                      'Coördinaten opzoeken',
+                      icon: Icons.travel_explore,
+                      onPressed: () =>
+                          geocodeDialog(context, session, <Place>[place]),
                     ),
                   ),
                 ),

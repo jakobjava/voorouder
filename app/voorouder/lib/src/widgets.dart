@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:voorouder_core/voorouder_core.dart';
 
+import 'edits.dart';
 import 'look/theme.dart';
+import 'session.dart';
 import 'words.dart';
 
 /// A section's heading, with what can be done in it on the right.
@@ -385,6 +387,32 @@ class SearchField extends StatelessWidget {
       hintText: hint,
       prefixIcon: const Icon(Icons.search, size: 18),
       prefixIconConstraints: const BoxConstraints(minWidth: 34),
+    ),
+  );
+}
+
+/// A search field that makes the person found the one chosen.
+class PersonSearchField extends StatelessWidget {
+  const PersonSearchField({super.key, required this.session});
+
+  final TreeSession session;
+
+  @override
+  Widget build(BuildContext context) => Autocomplete<Person>(
+    displayStringForOption: displayName,
+    optionsBuilder: (v) => v.text.trim().isEmpty
+        ? const <Person>[]
+        : searchPeople(session.tree, v.text, limit: 8),
+    onSelected: (p) => session.select(p.id),
+    fieldViewBuilder: (context, controller, focus, submit) => TextField(
+      controller: controller,
+      focusNode: focus,
+      onSubmitted: (_) => submit(),
+      decoration: const InputDecoration(
+        hintText: 'Ga naar persoon',
+        prefixIcon: Icon(Icons.search, size: 18),
+        prefixIconConstraints: BoxConstraints(minWidth: 34),
+      ),
     ),
   );
 }

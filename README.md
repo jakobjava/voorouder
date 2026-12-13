@@ -47,8 +47,10 @@ into a new one — in a folder OneDrive keeps, to have it on every computer.
 
 Early. The app shows and edits people, their names, events, families,
 photos, notes and sources; draws a kwartierstaat, a waaier and a
-parenteel; lists sources with what each citation is used for, and places
-inside places. `voorouder-mcp` and the proposals inbox are next; see
+parenteel; shows lives on a map — a life as a route, where the ancestors
+were born, every place — looking up coordinates in OpenStreetMap when
+asked; lists sources with what each citation is used for, and places
+inside places. Light or dark. `voorouder-mcp` and the proposals inbox are next; see
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Development

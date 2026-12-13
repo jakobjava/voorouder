@@ -26,6 +26,9 @@
 - [x] Photos and scans added to a person, kept in the tree folder.
 - [x] Conflicts and damaged files shown, to settle.
 - [x] Release: an Arch package and a Linux tarball on a `v*` tag.
+- [x] Light, dark, or as the system is.
+- [x] A map (ADR 9): a life as a route, where the ancestors were born,
+  every place; coordinates looked up in OpenStreetMap on request.
 - [ ] Undo.
 - [ ] An hourglass chart; printing and saving charts as PDF.
 - [ ] Marking people in a photo; media of events and citations shown.
@@ -45,7 +48,7 @@
 ## 4. More
 
 - [ ] GEDCOM export, so nothing is ever stuck here.
-- [ ] A map of where people lived; a timeline of a life.
+- [ ] A timeline of a life; the map through time (a slider of years).
 - [ ] A relationship calculator: "achterneef in de vierde graad".
 - [ ] Duplicates found and merged.
 - [ ] Reports: a person's life, a family's, as PDF.

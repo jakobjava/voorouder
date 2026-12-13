@@ -233,5 +233,9 @@ void main() {
     final s = Settings(recentTrees: const <String>['/a', '/b']).opened('/b');
     expect(s.treePath, '/b');
     expect(s.recentTrees, <String>['/b', '/a']);
+    final dark = s.withAppearance(Appearance.dark);
+    expect(dark.opened('/c').appearance, Appearance.dark);
+    expect(dark.closed().appearance, Appearance.dark);
+    expect(dark.closed().treePath, isNull);
   });
 }
