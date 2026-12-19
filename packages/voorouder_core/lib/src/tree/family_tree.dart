@@ -318,9 +318,12 @@ final class FamilyTree {
         link(_citationsOfSource, r.sourceId);
       case Media():
         cites(r.citations);
+      case Finding():
+        cites(r.supporting);
+        cites(r.opposing);
       case ResearchEntry():
         cites(r.citations);
-      case Repository() || Source() || Task() || Proposal():
+      case Dossier() || Repository() || Source() || Task() || Proposal():
         break;
     }
   }
@@ -345,4 +348,44 @@ final class DescendantUnion {
   final Family family;
   final Person? partner;
   final List<DescendantNode> children;
+}
+
+extension DossierContents on FamilyTree {
+  /// Direct links and subjects of linked findings, tasks and searches.
+  Iterable<Dossier> dossiersFor(String personId) =>
+      all<Dossier>().where((d) => dossierIds(d).contains(personId));
+
+  /// Follow evidence towards its sources. Never pull in unrelated work
+  /// just because it concerns the same person or book.
+  Set<String> dossierIds(Dossier dossier) {
+    final ids = <String>{};
+    final pending = dossier.links.toList();
+    while (pending.isNotEmpty) {
+      final id = pending.removeLast();
+      if (!ids.add(id)) continue;
+      switch (this[id]) {
+        case final Finding f:
+          pending.addAll([
+            f.personId,
+            ...f.supporting,
+            ...f.opposing,
+            ?f.previous,
+          ]);
+        case final ResearchEntry r:
+          pending.addAll([
+            ...r.personIds,
+            ...r.citations,
+            ?r.sourceId,
+            ?r.taskId,
+          ]);
+        case final Task t:
+          pending.addAll(t.personIds);
+        case final Citation c:
+          pending.add(c.sourceId);
+        default:
+          break;
+      }
+    }
+    return ids;
+  }
 }

@@ -8,10 +8,16 @@ and agents alike and read by both. This is format 1.
 ```
 voorouder.json             the tree: {"kind": "tree", "format": 1, "id", "name", "rootPerson"?, "notDuplicates"?, "created"}
 people/<id>.json           families/  places/  repositories/  sources/
-citations/<id>.json        media/  research/  tasks/  proposals/
+citations/<id>.json        media/  research/  findings/  dossiers/  tasks/  proposals/
 files/<ab>/<sha-256>.<ext> the files media show, named by their contents
+reports/<dossier-id>/<title>/  report.tex, images/, report.pdf and any project assets
 bin/<folder>/<id>.json     deleted records
 ```
+
+A dossier's reports are discovered directly from its folder. Each
+ordinary project directory containing a nonempty `report.tex` or
+`report.pdf` is listed. Its directory name is the report title. The tree
+stores no absolute project paths. Generated files can be rebuilt locally.
 
 Ids are ULIDs: 26 characters, sorting as they were made. A file in a
 record folder whose name is not an id is a sync service's conflict copy,
@@ -25,7 +31,7 @@ in the order below. What is empty, false or not known is left out.
 ```jsonc
 {
   "kind": "person",            // person, family, place, repository, source,
-                               // citation, media, research, task, proposal
+                               // citation, media, research, finding, dossier, task, proposal
   "format": 1,                 // a file of a newer format is left alone
   "id": "01M9QVKXWJ133QRBW83Y463RAJ",
   …                            // what is particular to the kind
@@ -129,6 +135,18 @@ picture; the whole picture when it is about the person), `citations`.
 **research** — a search: `question`, `people`, `searched` (where and
 how), `repository`, `source`, `url`, `result` (`found`, `partlyFound`,
 `notFound`, `inconclusive`), `citations` (what was made of it), `task`.
+
+**dossier** — a named investigation with a `title`, Markdown in the common
+`notes` field, and `links` containing distinct IDs of people, sources,
+citations, findings, searches or tasks. Linked findings include previous
+assessments, subjects and citations. Searches include their subjects,
+source, citations and task. Tasks include their subjects and citations
+lead to their sources. These indirect links are resolved when reading.
+
+**finding** — an assessment about one `person`, with a `claim`, `reasoning`,
+`status` (unverified, probable, confirmed, disputed or disproved), and
+`supporting` and `opposing` lists of citation IDs. A revision names the
+`previous` finding and includes the full evidence for the new assessment.
 
 **task** — `title`, `people`, `status` (`open`, `doing`, `done`,
 `dropped`).

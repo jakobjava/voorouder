@@ -28,6 +28,13 @@ class PersonView extends StatelessWidget {
     final act = PersonActions(context, session, person);
     final t = Tones.of(context);
 
+    final dossiers = tree.dossiersFor(person.id).toList()
+      ..sort((a, b) => a.title.compareTo(b.title));
+    final hasResearch =
+        tree.all<Finding>().any((f) => f.personId == person.id) ||
+        tree.all<Task>().any((t) => t.personIds.contains(person.id)) ||
+        tree.all<ResearchEntry>().any((r) => r.personIds.contains(person.id));
+
     final events = <Event>[...person.events]
       ..sort((a, b) {
         final x = a.date;
@@ -48,6 +55,30 @@ class PersonView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               _Header(person: person, act: act),
+              if (dossiers.isNotEmpty || hasResearch) ...[
+                SectionTitle(
+                  'Onderzoek',
+                  actions: [
+                    if (hasResearch)
+                      TextButton(
+                        onPressed: () =>
+                            session.showResearch(onlySelected: true),
+                        child: const Text('Alles over deze persoon'),
+                      ),
+                  ],
+                ),
+                for (final dossier in dossiers)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.folder_open_outlined, color: t.accent),
+                    title: Text(
+                      dossier.title,
+                      style: TextStyle(color: t.accent),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => session.showResearch(dossierId: dossier.id),
+                  ),
+              ],
               if (person.names.length > 1) ...<Widget>[
                 const SectionTitle('Namen'),
                 for (final n in person.names.skip(1))

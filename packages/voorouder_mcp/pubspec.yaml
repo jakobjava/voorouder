@@ -1,6 +1,6 @@
 name: voorouder_mcp
 description: The family tree served to agents over the Model Context Protocol.
-version: 1.0.0
+version: 1.1.0
 publish_to: none
 resolution: workspace
 
@@ -11,9 +11,9 @@ executables:
   voorouder-mcp: voorouder_mcp
 
 dependencies:
-  voorouder_core: ^1.0.0
-  voorouder_gedcom: ^1.0.0
-  voorouder_store: ^1.0.0
+  voorouder_core: ^1.1.0
+  voorouder_gedcom: ^1.1.0
+  voorouder_store: ^1.1.0
 
 dev_dependencies:
   test: ^1.25.0

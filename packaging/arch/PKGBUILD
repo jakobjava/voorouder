@@ -8,7 +8,7 @@
 #   dev.voorouder.voorouder.desktop      from packaging/linux
 #   voorouder.png                        from packaging/icon
 pkgname=voorouder
-pkgver=0.1.0
+pkgver=1.1.0
 pkgrel=1
 pkgdesc='A hub for family history research, with an MCP server for agents'
 arch=('x86_64')

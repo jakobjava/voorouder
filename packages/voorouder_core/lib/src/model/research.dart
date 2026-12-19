@@ -162,3 +162,145 @@ final class Task extends Record {
   @override
   Task touched(Stamp stamp) => copyWith(changed: stamp);
 }
+
+enum FindingStatus { unverified, probable, confirmed, disputed, disproved }
+
+/// A researcher's assessment, separate from the facts accepted in the tree.
+/// A revision is another finding so the original reasoning stays available.
+final class Finding extends Record {
+  const Finding({
+    required super.id,
+    required super.created,
+    required super.changed,
+    super.notes,
+    super.origin,
+    required this.personId,
+    required this.claim,
+    required this.reasoning,
+    required this.status,
+    this.supporting = const [],
+    this.opposing = const [],
+    this.previous,
+  });
+
+  factory Finding.fromJson(JsonObject json, CommonFields c) => Finding(
+    id: c.id,
+    created: c.created,
+    changed: c.changed,
+    notes: c.notes,
+    origin: c.origin,
+    personId: json.requireString('person'),
+    claim: json.requireString('claim'),
+    reasoning: json.requireString('reasoning'),
+    status: json.choice(
+      'status',
+      FindingStatus.values,
+      FindingStatus.unverified,
+    ),
+    supporting: json.strings('supporting'),
+    opposing: json.strings('opposing'),
+    previous: json.string('previous'),
+  );
+
+  final String personId;
+  final String claim;
+  final String reasoning;
+  final FindingStatus status;
+  final List<String> supporting;
+  final List<String> opposing;
+  final String? previous;
+
+  @override
+  RecordKind get kind => RecordKind.finding;
+
+  @override
+  Map<String, Object?> body() => {
+    'person': personId,
+    'claim': claim,
+    'reasoning': reasoning,
+    'status': status.name,
+    'supporting': supporting,
+    'opposing': opposing,
+    'previous': ?previous,
+  };
+
+  Finding copyWith({String? personId, Stamp? changed}) => Finding(
+    id: id,
+    created: created,
+    changed: changed ?? this.changed,
+    notes: notes,
+    origin: origin,
+    personId: personId ?? this.personId,
+    claim: claim,
+    reasoning: reasoning,
+    status: status,
+    supporting: supporting,
+    opposing: opposing,
+    previous: previous,
+  );
+
+  @override
+  Finding touched(Stamp stamp) => copyWith(changed: stamp);
+}
+
+/// A named investigation. Notes are Markdown. Only explicit links are
+/// stored, so corrections to linked records are reflected immediately.
+final class Dossier extends Record {
+  const Dossier({
+    required super.id,
+    required super.created,
+    required super.changed,
+    super.notes,
+    super.origin,
+    required this.title,
+    this.links = const [],
+  });
+
+  factory Dossier.fromJson(JsonObject json, CommonFields c) => Dossier(
+    id: c.id,
+    created: c.created,
+    changed: c.changed,
+    notes: c.notes,
+    origin: c.origin,
+    title: json.requireString('title'),
+    links: json.strings('links').toSet().toList(),
+  );
+
+  final String title;
+  final List<String> links;
+
+  static const template =
+      '## Onderzoeksvraag\n\n\n## Stand van zaken\n\n\n## Onzekerheden\n\n\n## Volgende stappen\n';
+
+  static bool canLink(Record? r) =>
+      r is Person ||
+      r is Source ||
+      r is Citation ||
+      r is Finding ||
+      r is ResearchEntry ||
+      r is Task;
+
+  @override
+  RecordKind get kind => RecordKind.dossier;
+
+  @override
+  Map<String, Object?> body() => {'title': title, 'links': links};
+
+  Dossier copyWith({
+    String? title,
+    List<String>? links,
+    List<String>? notes,
+    Stamp? changed,
+  }) => Dossier(
+    id: id,
+    created: created,
+    changed: changed ?? this.changed,
+    notes: notes ?? this.notes,
+    origin: origin,
+    title: title ?? this.title,
+    links: links ?? this.links,
+  );
+
+  @override
+  Dossier touched(Stamp stamp) => copyWith(changed: stamp);
+}

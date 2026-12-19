@@ -40,7 +40,7 @@ class PlaceMap extends StatelessWidget {
           backgroundColor: t.panel,
         ),
         children: <Widget>[
-          if (tiles) MapTiles.layer(context),
+          if (tiles) const MapTiles(),
           MarkerLayer(
             markers: <Marker>[
               Marker(

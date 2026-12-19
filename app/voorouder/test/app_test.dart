@@ -51,6 +51,111 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('a dossier keeps its notes and filters research', (tester) async {
+    final person = store.tree.people.first;
+    app.session!.select(person.id, section: Section.research);
+    await start(tester);
+    await tester.tap(find.text('Nieuw dossier'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Titel'),
+      'Familieonderzoek',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Notities (Markdown)'),
+      '## Doop',
+    );
+    await tester.tap(find.text('Opslaan'));
+    await settle(tester);
+    expect(find.text('Familieonderzoek'), findsOneWidget);
+    expect(store.tree.all<Dossier>().single.links, contains(person.id));
+    expect(store.tree.all<Dossier>().single.notes, ['## Doop']);
+    expect(find.text('Doop'), findsOneWidget);
+    expect(find.text('## Doop'), findsNothing);
+    await tester.tap(find.text('Bewerken'));
+    await tester.pumpAndSettle();
+    expect(find.text('## Doop'), findsOneWidget);
+    await tester.tap(find.text('Annuleren'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Taak'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Wat'),
+      'Controleer de akte',
+    );
+    await tester.tap(find.text('Opslaan'));
+    await settle(tester);
+    expect(
+      store.tree.all<Dossier>().single.links.where(
+        (id) => store.tree[id] is Task,
+      ),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('a person opens their own dossier even with a namesake', (
+    tester,
+  ) async {
+    final first = newPerson(given: 'Jan', surname: 'Voorbeeld');
+    final second = newPerson(given: 'Jan', surname: 'Voorbeeld');
+    final c = CommonFields.fresh(Ulid.generate(), Author.user);
+    final dossier = Dossier(
+      id: c.id,
+      created: c.created,
+      changed: c.changed,
+      title: 'Reisverslag',
+      links: [second.id],
+      notes: const ['## Overtocht'],
+    );
+    await tester.runAsync(() => store.put([first, second, dossier]));
+    app.session!.select(first.id);
+    await start(tester);
+    expect(find.text('Reisverslag'), findsNothing);
+    app.session!.select(second.id);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reisverslag'));
+    await settle(tester);
+    expect(app.session!.selectedDossierId, dossier.id);
+    expect(find.text('Overtocht'), findsOneWidget);
+    await tester.tap(find.text('Jan Voorbeeld').first);
+    await tester.pumpAndSettle();
+    expect(app.session!.section, Section.people);
+    expect(app.session!.selectedId, second.id);
+  });
+
+  testWidgets('a report shows its PDF after an external build', (tester) async {
+    final c = CommonFields.fresh(Ulid.generate(), Author.user);
+    final item = Dossier(
+      id: c.id,
+      created: c.created,
+      changed: c.changed,
+      title: 'Velp',
+    );
+    await tester.runAsync(() => store.put([item]));
+    app.session!.section = Section.research;
+    await start(tester);
+    await tester.tap(find.text('Velp'));
+    await settle(tester);
+    await tester.tap(find.text('Nieuw rapport'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Rapportnaam'),
+      'Biografie',
+    );
+    await tester.tap(find.text('Aanmaken'));
+    await settle(tester);
+    expect(find.text('Biografie'), findsOneWidget);
+    expect(find.text('LaTeX'), findsOneWidget);
+    expect(find.text('Nog geen PDF'), findsOneWidget);
+    await tester.runAsync(() async {
+      final r = (await store.folder.reports(item)).single;
+      await File(r.pdfPath).writeAsString('PDF');
+    });
+    await tester.tap(find.byTooltip('Rapporten vernieuwen'));
+    await settle(tester);
+    expect(find.text('PDF'), findsOneWidget);
+  });
+
   testWidgets('a mother added on the page is written to the folder', (
     tester,
   ) async {

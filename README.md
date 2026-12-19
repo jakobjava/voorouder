@@ -36,8 +36,8 @@ From [the releases](https://github.com/jakobjava/voorouder/releases):
 - **Other Linux:** unpack `voorouder-…-linux-x64.tar.gz` and start
   `voorouder/voorouder`; it needs GTK 3.
 
-A release is made by pushing a tag of the app's version — `v1.0.0` for
-`version: 1.0.0` in `app/voorouder/pubspec.yaml` — which builds both
+A release is made by pushing a tag of the app's version — `v1.1.0` for
+`version: 1.1.0` in `app/voorouder/pubspec.yaml` — which builds both
 (`.github/workflows/release.yml`, `packaging/`).
 
 ### Agents
@@ -60,6 +60,79 @@ living, and people marked private, are hidden from agents.
 
 On first start, open a tree folder, make a new one, or read a GEDCOM file
 into a new one — in a folder OneDrive keeps, to have it on every computer.
+
+## Continuing an investigation
+
+In *Onderzoek*, choose *Nieuw dossier* for a distinct research question.
+Give it a descriptive title such as “Anna Voorbeeld (1874–1952) —
+plaats van overlijden”. Check the selected person and link existing
+people, sources, citations, findings, searches and tasks. A finding brings
+its evidence with it. Open a source to see its documents. Tasks and searches
+created in a selected dossier join it automatically. *Alles* returns to
+the full research log.
+
+Each dossier has an editable Markdown overview. Keep the question, current
+assessment, uncertainties and next steps separate. Use the linked records
+for transcriptions, cited claims, unsuccessful searches and open tasks.
+One record can belong to several dossiers. On a person's card, *Onderzoek*
+links back to dossiers that include them directly or via a finding, task or
+search. Agents can see these links in `get_person` and add a person ID
+with `save_dossier` using `add_links`.
+
+The MCP server gives each agent the same workflow. Search `list_dossiers`,
+read `get_dossier`, and use `save_dossier` to add links after each batch.
+Pass the latest revision when rewriting notes so concurrent edits are
+detected. Re-read the dossier and merge on conflict. Agents cannot read
+a dossier with a linked living or private person. Free text is not
+automatically redacted, so keep private details out of shared notes.
+
+## Keeping research files
+
+In *Bronnen*, choose a source and use *Nieuw citaat* to record a page,
+scan or article. Use *Bestand toevoegen* on the citation to keep a copy
+of a scan, PDF, recording, Markdown note or LaTeX file. Search by filename
+and click a file to open it in your desktop application. Unlinking a file
+leaves the archived copy in the tree.
+
+Local agents can use `tree_overview` to find `document_inbox`. Create that
+directory if necessary, put the original there, then call `attach_document`
+with `citation_id`, a bare `filename` and an optional `description` (64 MiB
+per file). Check `get_source` for the archived path. The inbox copy can
+then be removed. Use the citation for the URL and transcription.
+
+Use `get_person` to read earlier assessments and `add_finding` to record
+a claim, reasoning, status and citations for and against. Under *Onderzoek*
+the *Bevindingen* section shows these assessments and links to the sources.
+Revisions keep the earlier assessment. Tree changes still go through proposals.
+
+Back up the entire tree folder containing `voorouder.json`, including
+all subfolders. A GEDCOM export alone omits research history. External
+links only preserve the address, so attach a copy of important documents.
+
+## Reports
+
+In *Onderzoek*, select a dossier and choose *Nieuw rapport*. Each
+project lives in `reports/<dossier-id>/<report title>/` inside the tree.
+The dossier ID stays the same when you rename it. Open the folder to
+add figures to `images/` and edit `report.tex` in your usual editor.
+Keep paths relative so the whole project travels with the tree.
+
+Compile trusted source locally, twice for cross-references, from the
+project directory.
+
+```sh
+lualatex -no-shell-escape -halt-on-error report.tex
+lualatex -no-shell-escape -halt-on-error report.tex
+```
+
+Return to the dossier or click *Rapporten vernieuwen* to open
+`report.pdf`. The app compares the modification times of the main
+source and the PDF. Rebuild after changing images or included files too.
+
+Local agents use `get_dossier` to find existing projects and
+`create_report` with `dossier_id` and `title` for a new one. Use a
+different title for an edition you want to keep separately. Voorouder
+never runs TeX automatically.
 
 ## What it does
 

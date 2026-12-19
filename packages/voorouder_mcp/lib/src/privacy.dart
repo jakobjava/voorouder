@@ -36,6 +36,16 @@ final class Privacy {
     return false;
   }
 
+  /// Notes may mention any linked person. Hide the whole dossier if a
+  /// subject becomes private, even when linked indirectly via a task.
+  bool dossierVisible(Dossier item) => tree.dossierIds(item).every((id) {
+    final r = tree[id];
+    if (!Dossier.canLink(r)) return false;
+    if (r is Person) return visible(id);
+    if (r is Citation) return citationVisible(r);
+    return true;
+  });
+
   /// Whether [citation] supports something an agent may see — or nothing
   /// yet, as one an agent just made.
   bool citationVisible(Citation citation) {
@@ -44,6 +54,7 @@ final class Privacy {
     return users.any(
       (r) => switch (r) {
         Person(:final id) => visible(id),
+        Finding() => visible(r.personId),
         Family() => familyVisible(r),
         _ => true,
       },

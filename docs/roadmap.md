@@ -58,5 +58,5 @@
 - [ ] The map through time (a slider of years).
 - [x] Kinship: "achternicht, 1 generatie jonger".
 - [x] Duplicates found and merged.
-- [ ] Reports: a person's life, a family's, as PDF.
+- [x] Dossier reports with editable LuaLaTeX projects and locally built PDFs.
 - [ ] Android.

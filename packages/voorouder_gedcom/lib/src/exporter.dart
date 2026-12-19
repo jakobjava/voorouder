@@ -28,7 +28,7 @@ String exportGedcom(
   ExportPrivacy privacy = ExportPrivacy.everything,
   String? Function(Media media)? mediaPath,
   String source = 'voorouder',
-  String version = '1.0.0',
+  String version = '1.1.0',
   DateTime? at,
 }) => _Exporter(
   tree,

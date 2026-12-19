@@ -14,6 +14,9 @@ import '../proposals/proposal_text.dart';
 import '../session.dart';
 import '../widgets.dart';
 import '../words.dart';
+import 'dossier_dialog.dart';
+import 'dossier_notes.dart';
+import 'reports.dart';
 
 String researchResultLabel(ResearchResult r) => switch (r) {
   ResearchResult.found => 'gevonden',
@@ -38,7 +41,32 @@ class ResearchPage extends StatefulWidget {
 
 class _ResearchPageState extends State<ResearchPage> {
   final _query = TextEditingController();
-  bool _onlySelected = false;
+  void _choose(String? id) {
+    _query.clear();
+    SessionScope.read(context).showResearch(dossierId: id);
+  }
+
+  Future<void> _editDossier(TreeSession session, Dossier? old) async {
+    final item = await showDialog<Dossier>(
+      context: context,
+      builder: (_) => DossierDialog(session, old),
+    );
+    if (item != null &&
+        await session.save([item], label: 'dossier') &&
+        mounted) {
+      _choose(item.id);
+    }
+  }
+
+  List<Record> _withDossier(TreeSession session, Record record) {
+    final item = session.tree.get<Dossier>(session.selectedDossierId);
+    return [
+      record,
+      if (item != null && !session.tree.contains(record.id))
+        item.copyWith(links: [...item.links, record.id]),
+    ];
+  }
+
   bool _showFinished = false;
 
   @override
@@ -55,7 +83,9 @@ class _ResearchPageState extends State<ResearchPage> {
     final person = session.selected;
 
     bool about(List<String> people) =>
-        !_onlySelected || person == null || people.contains(person.id);
+        !session.researchOnlySelected ||
+        person == null ||
+        people.contains(person.id);
 
     String peopleText(List<String> ids) => ids
         .map(tree.get<Person>)
@@ -63,12 +93,24 @@ class _ResearchPageState extends State<ResearchPage> {
         .map(displayName)
         .join(' ');
 
+    final active = tree.get<Dossier>(session.selectedDossierId);
+    final scope = active == null ? null : tree.dossierIds(active);
+    final dossiers = tree.all<Dossier>().where((item) {
+      if (item.id == active?.id) return true;
+      final ids = tree.dossierIds(item).toList();
+      return about(ids) &&
+          (q.isEmpty ||
+              foldForSearch(
+                [item.title, ...item.notes, peopleText(ids)].join(' '),
+              ).contains(q));
+    }).toList()..sort((a, b) => a.title.compareTo(b.title));
     final tasks =
         tree.all<Task>().where((x) {
           if (!_showFinished &&
               (x.status == TaskStatus.done || x.status == TaskStatus.dropped)) {
             return false;
           }
+          if (scope != null && !scope.contains(x.id)) return false;
           if (!about(x.personIds)) return false;
           return q.isEmpty ||
               foldForSearch(
@@ -78,7 +120,23 @@ class _ResearchPageState extends State<ResearchPage> {
           final s = a.status.index.compareTo(b.status.index);
           return s != 0 ? s : b.created.at.compareTo(a.created.at);
         });
+    final replaced = tree.all<Finding>().map((f) => f.previous).toSet();
+    final findings =
+        tree
+            .all<Finding>()
+            .where(
+              (f) =>
+                  (scope == null || scope.contains(f.id)) &&
+                  about([f.personId]) &&
+                  (q.isEmpty ||
+                      foldForSearch(
+                        '${f.claim} ${f.reasoning} ${peopleText([f.personId])}',
+                      ).contains(q)),
+            )
+            .toList()
+          ..sort((a, b) => b.created.at.compareTo(a.created.at));
     final log = tree.all<ResearchEntry>().where((r) {
+      if (scope != null && !scope.contains(r.id)) return false;
       if (!about(r.personIds)) return false;
       return q.isEmpty ||
           foldForSearch(
@@ -102,7 +160,7 @@ class _ResearchPageState extends State<ResearchPage> {
                     width: 320,
                     child: SearchField(
                       controller: _query,
-                      hint: 'Zoek in taken en onderzoek',
+                      hint: 'Zoek in dossiers en onderzoek',
                       onChanged: (_) => setState(() {}),
                     ),
                   ),
@@ -110,11 +168,81 @@ class _ResearchPageState extends State<ResearchPage> {
                   if (person != null)
                     FilterChip(
                       label: Text('Alleen over ${displayName(person)}'),
-                      selected: _onlySelected,
-                      onSelected: (v) => setState(() => _onlySelected = v),
+                      selected: session.researchOnlySelected,
+                      onSelected: (v) => session.showResearch(
+                        dossierId: active?.id,
+                        onlySelected: v,
+                      ),
                     ),
                 ],
               ),
+              SectionTitle(
+                'Dossiers',
+                actions: [
+                  AddButton(
+                    'Nieuw dossier',
+                    onPressed: () => _editDossier(session, null),
+                  ),
+                ],
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  ChoiceChip(
+                    label: const Text('Alles'),
+                    selected: active == null,
+                    onSelected: (_) => _choose(null),
+                  ),
+                  for (final item in dossiers)
+                    ChoiceChip(
+                      label: Text(item.title),
+                      selected: item.id == active?.id,
+                      onSelected: (yes) => _choose(yes ? item.id : null),
+                    ),
+                ],
+              ),
+              if (active != null && scope != null) ...[
+                SectionTitle(
+                  'Overzicht',
+                  actions: [
+                    TextButton(
+                      onPressed: () => _editDossier(session, active),
+                      child: const Text('Bewerken'),
+                    ),
+                  ],
+                ),
+                _People(
+                  ids: scope.where((id) => tree[id] is Person).toList(),
+                  tree: tree,
+                ),
+                for (final note in active.notes)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: DossierNotes(note),
+                  ),
+                for (final id in scope)
+                  if (tree.get<Source>(id) case final source?)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.source_outlined),
+                      title: Text(source.title),
+                      subtitle: Text(
+                        '${tree.citationsOf(id).length} citaten · ${tree.citationsOf(id).expand((c) => c.mediaIds).toSet().length} bestanden',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => session.showSource(id),
+                    ),
+                Reports(
+                  key: ValueKey(active.id),
+                  dossier: active,
+                  session: session,
+                ),
+                if (scope.any((id) => tree[id] == null))
+                  const Quiet(
+                    'Een gekoppeld onderdeel ontbreekt. Controleer de koppelingen.',
+                  ),
+              ],
               SectionTitle(
                 'Taken',
                 actions: <Widget>[
@@ -144,6 +272,9 @@ class _ResearchPageState extends State<ResearchPage> {
                     ], label: 'taak'),
                   ),
                 ),
+              if (findings.isNotEmpty) const SectionTitle('Bevindingen'),
+              for (final f in findings)
+                _FindingRow(f, session, replaced.contains(f.id)),
               SectionTitle(
                 'Gezocht',
                 actions: <Widget>[
@@ -185,7 +316,7 @@ class _ResearchPageState extends State<ResearchPage> {
     if (result.delete) {
       await session.delete(const <Record>[], <String>[task!.id], label: 'taak');
     } else {
-      await session.save(<Record>[result.record!], label: 'taak');
+      await session.save(_withDossier(session, result.record!), label: 'taak');
     }
   }
 
@@ -204,7 +335,10 @@ class _ResearchPageState extends State<ResearchPage> {
         entry!.id,
       ], label: 'zoektocht');
     } else {
-      await session.save(<Record>[result.record!], label: 'zoektocht');
+      await session.save(
+        _withDossier(session, result.record!),
+        label: 'zoektocht',
+      );
     }
   }
 }
@@ -658,6 +792,58 @@ class _EntryDialogState extends State<_EntryDialog> {
         ),
         Field(label: 'Notities', controller: _notes, lines: 3),
       ],
+    );
+  }
+}
+
+class _FindingRow extends StatelessWidget {
+  const _FindingRow(this.finding, this.session, this.replaced);
+  final Finding finding;
+  final TreeSession session;
+  final bool replaced;
+
+  @override
+  Widget build(BuildContext context) {
+    final tree = session.tree;
+    final f = finding;
+    final status = switch (f.status) {
+      FindingStatus.unverified => 'Ongeverifieerd',
+      FindingStatus.probable => 'Waarschijnlijk',
+      FindingStatus.confirmed => 'Bevestigd',
+      FindingStatus.disputed => 'Betwist',
+      FindingStatus.disproved => 'Weerlegd',
+    };
+    Widget evidence(String label, String id) {
+      final c = tree.get<Citation>(id);
+      final source = tree.get<Source>(c?.sourceId);
+      if (source == null || c == null) return Text('$label · Citaat ontbreekt');
+      return LinkText(
+        [label, source.title, ?c.page, ?c.date?.dutch].join(' · '),
+        onTap: () => session.showSource(source.id),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [
+              if (replaced) 'Eerdere beoordeling',
+              status,
+              authorLabel(f.created.by),
+              f.created.at.toLocal().toString().substring(0, 10),
+            ].join(' · '),
+            style: TextStyle(color: Tones.of(context).muted, fontSize: 13),
+          ),
+          Text(f.claim, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(f.reasoning),
+          for (final id in f.supporting) evidence('Voor', id),
+          for (final id in f.opposing) evidence('Tegen', id),
+          _People(ids: [f.personId], tree: tree),
+        ],
+      ),
     );
   }
 }

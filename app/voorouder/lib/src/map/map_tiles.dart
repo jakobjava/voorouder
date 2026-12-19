@@ -17,14 +17,19 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../look/theme.dart';
 
-abstract final class MapTiles {
+class MapTiles extends StatefulWidget {
+  const MapTiles({super.key, this.cache});
+
+  final MapCachingProvider? cache;
+
+  @override
+  State<MapTiles> createState() => _MapTilesState();
+
   /// Where tiles are kept: `$XDG_CACHE_HOME/voorouder/tiles`, at most
   /// 300 MB of them.
-  static final TileProvider _provider = NetworkTileProvider(
-    cachingProvider: BuiltInMapCachingProvider.getOrCreateInstance(
-      cacheDirectory: _cacheDirectory(),
-      maxCacheSize: 300 * 1000 * 1000,
-    ),
+  static final _cache = BuiltInMapCachingProvider.getOrCreateInstance(
+    cacheDirectory: _cacheDirectory(),
+    maxCacheSize: 300 * 1000 * 1000,
   );
 
   static String _cacheDirectory() {
@@ -33,23 +38,6 @@ abstract final class MapTiles {
         env['XDG_CACHE_HOME'] ??
         p.join(env['HOME'] ?? Directory.systemTemp.path, '.cache');
     return p.join(cache, 'voorouder', 'tiles');
-  }
-
-  /// The tiles, light or dark as the theme is.
-  static Widget layer(BuildContext context) {
-    final t = Tones.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return ColorFiltered(
-      colorFilter: ColorFilter.matrix(
-        dark ? _darkMatrix(t.paper) : _lightMatrix(t.paper),
-      ),
-      child: TileLayer(
-        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        tileDisplay: const TileDisplay.instantaneous(),
-        tileProvider: _provider,
-        userAgentPackageName: 'dev.voorouder.voorouder',
-      ),
-    );
   }
 
   static const List<double> _luminance = <double>[0.2126, 0.7152, 0.0722];
@@ -110,6 +98,73 @@ abstract final class MapTiles {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _MapTilesState extends State<MapTiles> {
+  // TileLayer disposes its provider (and HTTP client). Keep one per mounted
+  // layer, sharing only the disk cache across places and map views.
+  late TileLayer _layer = _newLayer();
+  bool _failed = false;
+
+  TileLayer _newLayer() => TileLayer(
+    key: UniqueKey(),
+    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    userAgentPackageName: 'dev.voorouder.voorouder',
+    tileProvider: NetworkTileProvider(
+      cachingProvider: widget.cache ?? MapTiles._cache,
+    ),
+    tileDisplay: const TileDisplay.instantaneous(),
+    // Start the visible tiles immediately. Skip the ring of offscreen tiles
+    // and coalesce rapid wheel events without delaying the final view.
+    panBuffer: 0,
+    tileUpdateTransformer: TileUpdateTransformers.throttle(
+      const Duration(milliseconds: 80),
+    ),
+    evictErrorTileStrategy: EvictErrorTileStrategy.notVisible,
+    errorTileCallback: (_, _, _) {
+      if (mounted && !_failed) setState(() => _failed = true);
+    },
+  );
+
+  void _retry() {
+    setState(() {
+      _failed = false;
+      _layer = _newLayer();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Tones.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ColorFiltered(
+          colorFilter: ColorFilter.matrix(
+            dark
+                ? MapTiles._darkMatrix(t.paper)
+                : MapTiles._lightMatrix(t.paper),
+          ),
+          child: _layer,
+        ),
+        if (_failed)
+          Positioned(
+            top: 8,
+            left: 8,
+            child: Material(
+              color: t.paper,
+              borderRadius: AppTheme.radius,
+              child: TextButton.icon(
+                onPressed: _retry,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Kaart opnieuw laden'),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

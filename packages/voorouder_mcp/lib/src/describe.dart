@@ -113,6 +113,15 @@ final class Describe {
           },
       ],
       'siblings': tree.siblings(p.id).map(brief).toList(),
+      'dossiers': [
+        for (final item in tree.dossiersFor(p.id))
+          if (privacy.dossierVisible(item))
+            {'id': item.id, 'title': item.title},
+      ],
+      'findings': [
+        for (final f in tree.all<Finding>())
+          if (f.personId == p.id && privacy.visible(f.personId)) finding(f),
+      ],
       'research': <Object?>[
         for (final r in tree.all<ResearchEntry>().where(
           (r) => r.personIds.contains(p.id),
@@ -127,6 +136,18 @@ final class Describe {
       ],
     };
   }
+
+  Map<String, Object?> finding(Finding f) => {
+    'id': f.id,
+    'person_id': f.personId,
+    'claim': f.claim,
+    'status': f.status.name,
+    'reasoning': f.reasoning,
+    'previous': ?f.previous,
+    'created': f.created.toJson(),
+    'supporting': [for (final id in f.supporting) citation(id)],
+    'opposing': [for (final id in f.opposing) citation(id)],
+  };
 
   Map<String, Object?> research(ResearchEntry r) => <String, Object?>{
     'id': r.id,

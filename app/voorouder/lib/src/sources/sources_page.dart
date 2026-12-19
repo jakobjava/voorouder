@@ -2,9 +2,13 @@
 /// what each citation is used for.
 library;
 
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:voorouder_core/voorouder_core.dart';
+import 'package:voorouder_store/voorouder_store.dart' show mimeTypes;
 
 import '../dialogs/citation_dialog.dart';
 import '../dialogs/record_dialogs.dart';
@@ -53,7 +57,12 @@ class _SourcesPageState extends State<SourcesPage> {
         tree.all<Source>().where((s) {
           if (q.isEmpty) return true;
           final repo = tree.get<Repository>(s.repositoryId)?.name ?? '';
-          return foldForSearch('${s.title} $repo ${s.callNumber ?? ''}')
+          final files = tree
+              .citationsOf(s.id)
+              .expand((c) => c.mediaIds)
+              .map((id) => tree.get<Media>(id)?.title ?? '')
+              .join(' ');
+          return foldForSearch('$files ${s.title} $repo ${s.callNumber ?? ''}')
               .contains(q);
         }).toList()..sort(
           (a, b) => foldForSearch(a.title).compareTo(foldForSearch(b.title)),
@@ -74,7 +83,7 @@ class _SourcesPageState extends State<SourcesPage> {
                   padding: const EdgeInsets.fromLTRB(12, 14, 12, 8),
                   child: SearchField(
                     controller: _query,
-                    hint: 'Zoek een bron of archief',
+                    hint: 'Zoek bron, archief of bestand',
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
@@ -173,7 +182,9 @@ class _SourceView extends StatelessWidget {
 
   Future<void> _delete(BuildContext context) async {
     final citations = session.tree.citationsOf(source.id);
-    final used = citations.any((c) => session.tree.citing(c.id).isNotEmpty);
+    final used = citations.any(
+      (c) => c.mediaIds.isNotEmpty || session.tree.citing(c.id).isNotEmpty,
+    );
     if (used) {
       session.message.value = 'Deze bron wordt nog geciteerd en kan niet weg.';
       return;
@@ -297,7 +308,16 @@ class _SourceView extends StatelessWidget {
               fact('Link', source.url, link: true),
               for (final n in source.notes)
                 Padding(padding: const EdgeInsets.all(6), child: Text(n)),
-              SectionTitle('Citaten (${citations.length})'),
+              SectionTitle(
+                'Citaten (${citations.length})',
+                actions: [
+                  AddButton(
+                    'Nieuw citaat',
+                    onPressed: () =>
+                        _editCitation(context, newCitation(source.id)),
+                  ),
+                ],
+              ),
               if (citations.isEmpty)
                 const Quiet('Nog niets uit deze bron geciteerd.'),
               for (final c in citations)
@@ -324,6 +344,47 @@ class _CitationCard extends StatelessWidget {
   final Citation citation;
   final TreeSession session;
   final VoidCallback onEdit;
+
+  Future<void> _attach() async {
+    try {
+      final picked = await openFile(
+        acceptedTypeGroups: [
+          XTypeGroup(label: 'Documenten', extensions: mimeTypes.keys.toList()),
+        ],
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      final current = session.tree.get<Citation>(citation.id);
+      if (current == null) return;
+      final records = await session.store.folder.attachDocument(
+        session.tree,
+        current,
+        bytes,
+        name: picked.name,
+        by: Author.user,
+      );
+      if (records.isEmpty) {
+        session.message.value = 'Dit bestand staat al bij dit citaat.';
+        return;
+      }
+      await session.save(records, label: 'bestand toevoegen');
+    } on Exception catch (e) {
+      session.message.value = 'Toevoegen mislukt: $e';
+    }
+  }
+
+  Future<void> _open(MediaFile file) async {
+    try {
+      if (mimeTypes.containsKey(file.extension) &&
+          RegExp(r'^[a-f0-9]{64}$').hasMatch(file.sha256)) {
+        final local = File(session.store.folder.filePath(file));
+        if (await local.exists() && await launchUrl(local.uri)) return;
+      }
+    } on Exception {
+      // The desktop may not have a handler for this file type.
+    }
+    session.message.value = 'Het bestand ontbreekt of kan niet worden geopend.';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -409,6 +470,43 @@ class _CitationCard extends StatelessWidget {
                     ),
                   ),
                 ),
+              for (final id in c.mediaIds)
+                if (tree.get<Media>(id) case final m?)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.insert_drive_file_outlined),
+                    title: Text(m.title ?? 'Document'),
+                    trailing: IconButton(
+                      tooltip: 'Bestand loskoppelen',
+                      icon: const Icon(Icons.link_off),
+                      onPressed: () async {
+                        await session.save([
+                          c.copyWith(
+                            mediaIds: c.mediaIds
+                                .where((item) => item != id)
+                                .toList(),
+                          ),
+                        ], label: 'bestand loskoppelen');
+                      },
+                    ),
+                    subtitle: Text(
+                      [
+                        if (m.file case final f?)
+                          '${f.extension.toUpperCase()} · ${(f.size / 1024).ceil()} kB'
+                        else
+                          'Bestand ontbreekt',
+                        ?m.description,
+                      ].join(' · '),
+                    ),
+                    onTap: m.file == null ? null : () => _open(m.file!),
+                  )
+                else
+                  const Text('Document ontbreekt'),
+              TextButton.icon(
+                onPressed: _attach,
+                icon: const Icon(Icons.attach_file),
+                label: const Text('Bestand toevoegen'),
+              ),
               if (uses.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 8),
                 Wrap(

@@ -439,6 +439,38 @@ final class TreeFolder {
     return file;
   }
 
+  /// Keep an original with a citation. Repeating the same import for this
+  /// citation is harmless. Different citations can share the stored bytes.
+  Future<List<Record>> attachDocument(
+    FamilyTree tree,
+    Citation citation,
+    Uint8List bytes, {
+    required String name,
+    required String by,
+    String? description,
+  }) async {
+    final file = await addFile(bytes, name: name);
+    for (final id in citation.mediaIds) {
+      if (tree.get<Media>(id)?.file?.sha256 == file.sha256) {
+        return const <Record>[];
+      }
+    }
+    final c = CommonFields.fresh(Ulid.generate(), by);
+    final media = Media(
+      id: c.id,
+      created: c.created,
+      changed: c.changed,
+      file: file,
+      title: name,
+      description: description,
+      originalPath: citation.url,
+    );
+    return <Record>[
+      media,
+      citation.copyWith(mediaIds: [...citation.mediaIds, media.id]),
+    ];
+  }
+
   /// Where [file] is on this computer.
   String filePath(MediaFile file) => p.join(path, file.path);
 
@@ -524,6 +556,7 @@ const Map<String, String> mimeTypes = <String, String>{
   'bmp': 'image/bmp',
   'heic': 'image/heic',
   'pdf': 'application/pdf',
+  'tex': 'application/x-tex',
   'txt': 'text/plain',
   'md': 'text/markdown',
   'mp3': 'audio/mpeg',

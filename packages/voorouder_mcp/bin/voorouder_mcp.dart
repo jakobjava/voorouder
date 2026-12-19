@@ -17,7 +17,7 @@ import 'dart:io';
 import 'package:voorouder_mcp/voorouder_mcp.dart';
 import 'package:voorouder_store/voorouder_store.dart';
 
-const String _version = '1.0.0';
+const String _version = '1.1.0';
 
 const String _usage = '''
 voorouder-mcp: the family tree of voorouder, served to agents over the Model

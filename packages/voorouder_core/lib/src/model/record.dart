@@ -25,6 +25,8 @@ enum RecordKind {
   citation('citations'),
   media('media'),
   research('research'),
+  finding('findings'),
+  dossier('dossiers'),
   task('tasks'),
   proposal('proposals');
 
@@ -194,6 +196,8 @@ sealed class Record {
       RecordKind.citation => Citation.fromJson(json, common),
       RecordKind.media => Media.fromJson(json, common),
       RecordKind.research => ResearchEntry.fromJson(json, common),
+      RecordKind.finding => Finding.fromJson(json, common),
+      RecordKind.dossier => Dossier.fromJson(json, common),
       RecordKind.task => Task.fromJson(json, common),
       RecordKind.proposal => Proposal.fromJson(json, common),
     };

@@ -166,6 +166,9 @@ final class TreeSession extends ChangeNotifier {
   String? selectedSourceId;
   String? selectedPlaceId;
 
+  String? selectedDossierId;
+  bool researchOnlySelected = false;
+
   /// What the last save could not do, to be told.
   final ValueNotifier<String?> message = ValueNotifier<String?>(null);
 
@@ -206,6 +209,12 @@ final class TreeSession extends ChangeNotifier {
     selectedId = personId;
     if (section != null) this.section = section;
     notifyListeners();
+  }
+
+  void showResearch({String? dossierId, bool onlySelected = false}) {
+    selectedDossierId = dossierId;
+    researchOnlySelected = onlySelected;
+    show(Section.research);
   }
 
   void showSource(String id) {
@@ -281,6 +290,19 @@ final class TreeSession extends ChangeNotifier {
     String label = 'verwijdering',
   }) async {
     final list = changed.toList();
+    // Keep direct dossier links in sync, including when undo restores a record.
+    final removed = ids.toSet();
+    for (final d in tree.all<Dossier>()) {
+      if (!removed.contains(d.id) &&
+          d.links.any(removed.contains) &&
+          !list.any((r) => r.id == d.id)) {
+        list.add(
+          d.copyWith(
+            links: d.links.where((id) => !removed.contains(id)).toList(),
+          ),
+        );
+      }
+    }
     final undo = _Undo(
       label,
       before: <Record>[for (final r in list) ?tree[r.id]],

@@ -185,6 +185,12 @@ extension Duplicates on FamilyTree {
         ),
       );
     }
+    for (final d in all<Dossier>().where((d) => d.links.contains(dropId))) {
+      out.add(d.copyWith(links: d.links.map(swap).toSet().toList()));
+    }
+    for (final f in all<Finding>().where((f) => f.personId == dropId)) {
+      out.add(f.copyWith(personId: keepId));
+    }
     for (final r in all<ResearchEntry>().where(
       (r) => r.personIds.contains(dropId),
     )) {

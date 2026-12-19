@@ -48,7 +48,13 @@ class _MapPageState extends State<MapPage> {
     final tree = session.tree;
     final person = session.selected;
     final mode = session.mapMode;
-    final key = '$mode ${person?.id} ${session.mapGenerations} ${tree.version}';
+    final view = switch (mode) {
+      MapMode.life => _lifeView(tree, person),
+      MapMode.ancestors => _ancestorView(tree, person, session.mapGenerations),
+      MapMode.everything => _everythingView(tree, session),
+    };
+    final key =
+        '$mode ${person?.id} ${session.mapGenerations} ${Object.hashAll(view.points)}';
     if (_mapKey != key) {
       // A new view: a new map, fitted to what it shows.
       final old = _map;
@@ -56,11 +62,6 @@ class _MapPageState extends State<MapPage> {
       _map = MapController();
       _mapKey = key;
     }
-    final view = switch (mode) {
-      MapMode.life => _lifeView(tree, person),
-      MapMode.ancestors => _ancestorView(tree, person, session.mapGenerations),
-      MapMode.everything => _everythingView(tree, session),
-    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -549,7 +550,7 @@ class _MapView extends StatelessWidget {
         maxZoom: 18,
       ),
       children: <Widget>[
-        if (tiles) MapTiles.layer(context),
+        if (tiles) const MapTiles(),
         ...layers,
         if (tiles) MapTiles.attribution(context),
       ],
